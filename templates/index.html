@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบวัดปฏิกิริยาการตอบสนองแบบไร้สาย</title>
+    <title>ระบบวัดปฏิกิริยาการตอบสนองแบบไร้สาย (ESP8266)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         .light-bulb { transition: all 0.08s ease; }
@@ -54,9 +54,19 @@
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
 
-    <!-- แถบเมนูด้านบน -->
-    <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center">
-        <div class="text-xl font-bold text-emerald-400">⚡ Reaction Time System</div>
+    <!-- แถบเมนูด้านบน + สถานะบอร์ด ESP8266 -->
+    <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+        <div class="flex items-center gap-4">
+            <div class="text-xl font-bold text-emerald-400">⚡ Reaction Time System</div>
+            <div class="hidden sm:flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-700 text-xs">
+                <span class="text-slate-400 mr-1">ESP8266:</span>
+                <span id="esp-badge-1" class="px-2 py-0.5 rounded bg-slate-700 text-slate-400">ปุ่ม 1</span>
+                <span id="esp-badge-2" class="px-2 py-0.5 rounded bg-slate-700 text-slate-400">ปุ่ม 2</span>
+                <span id="esp-badge-3" class="px-2 py-0.5 rounded bg-slate-700 text-slate-400">ปุ่ม 3</span>
+                <span id="esp-badge-4" class="px-2 py-0.5 rounded bg-slate-700 text-slate-400">ปุ่ม 4</span>
+                <span id="esp-badge-5" class="px-2 py-0.5 rounded bg-slate-700 text-slate-400">ปุ่ม 5</span>
+            </div>
+        </div>
         <div class="space-x-3">
             <button onclick="showView('dashboard')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 font-medium">📊 แดชบอร์ด & ดาต้าเบส</button>
             <button onclick="showView('game-select')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold text-white">🎮 เลือกเกม</button>
@@ -121,13 +131,12 @@
             </div>
         </section>
 
-        <!-- ==================== 2. หน้าเลือกเกม (Game Selection) ==================== -->
+        <!-- ==================== 2. หน้าเลือกเกม ==================== -->
         <section id="view-game-select" class="hidden">
             <h1 class="text-2xl font-bold mb-2">🎮 เลือกโหมดการทดสอบ</h1>
             <p class="text-slate-400 mb-6">เลือกเกมที่ต้องการทดสอบสมรรถภาพการตอบสนอง</p>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- เกม 1 -->
                 <div onclick="openGameIntro('simple')" class="cursor-pointer bg-slate-800 hover:bg-slate-700/80 border border-slate-700 hover:border-emerald-500 rounded-2xl p-6 transition">
                     <div class="flex justify-between items-start mb-3">
                         <span class="px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-xs font-bold">เกมที่ 1 • ไฟ 1 ดวง</span>
@@ -137,7 +146,6 @@
                     <p class="text-slate-400 text-sm">ทดสอบปฏิกิริยาพื้นฐาน ไฟจะติดเฉพาะดวงตรงกลาง (ดวงที่ 3) วัดความเร็วระบบประสาทโดยไม่ต้องเลือกตำแหน่ง</p>
                 </div>
 
-                <!-- เกม 2 -->
                 <div onclick="openGameIntro('choice')" class="cursor-pointer bg-slate-800 hover:bg-slate-700/80 border border-slate-700 hover:border-emerald-500 rounded-2xl p-6 transition">
                     <div class="flex justify-between items-start mb-3">
                         <span class="px-3 py-1 bg-emerald-500/20 text-emerald-400 rounded-full text-xs font-bold">เกมที่ 2 • ไฟ 5 ดวง</span>
@@ -147,7 +155,6 @@
                     <p class="text-slate-400 text-sm">สุ่มไฟติด 1 ใน 5 ดวงแบบไม่ซ้ำตำแหน่ง วัดความเร็วในการมองเห็น การตัดสินใจ และการเคลื่อนไหวตอบสนอง</p>
                 </div>
 
-                <!-- เกม 3 -->
                 <div onclick="openGameIntro('gonogo')" class="cursor-pointer bg-slate-800 hover:bg-slate-700/80 border border-slate-700 hover:border-emerald-500 rounded-2xl p-6 transition">
                     <div class="flex justify-between items-start mb-3">
                         <span class="px-3 py-1 bg-amber-500/20 text-amber-400 rounded-full text-xs font-bold">เกมที่ 3 • ไฟ 5 ดวง (2 สี)</span>
@@ -157,7 +164,6 @@
                     <p class="text-slate-400 text-sm">ไฟสีเขียวให้รีบกด ไฟสีแดงห้ามกดเด็ดขาด! วัดการควบคุมสติและความแม่นยำในการตัดสินใจภายใต้ความกดดัน</p>
                 </div>
 
-                <!-- เกม 4 -->
                 <div onclick="openGameIntro('blitz')" class="cursor-pointer bg-slate-800 hover:bg-slate-700/80 border border-slate-700 hover:border-emerald-500 rounded-2xl p-6 transition">
                     <div class="flex justify-between items-start mb-3">
                         <span class="px-3 py-1 bg-rose-500/20 text-rose-400 rounded-full text-xs font-bold">เกมที่ 4 • ไฟ 5 ดวง (30 วิ)</span>
@@ -167,7 +173,6 @@
                     <p class="text-slate-400 text-sm">กดไฟต่อเนื่องภายใน 30 วินาทีให้ได้มากที่สุด เพื่อวัดความอึดของระบบประสาทและวิเคราะห์ดัชนีความเหนื่อยล้า</p>
                 </div>
 
-                <!-- เกม 5 (ใหม่) -->
                 <div onclick="openGameIntro('colormatch')" class="cursor-pointer bg-slate-800 hover:bg-slate-700/80 border border-slate-700 hover:border-purple-500 rounded-2xl p-6 transition">
                     <div class="flex justify-between items-start mb-3">
                         <span class="px-3 py-1 bg-purple-500/20 text-purple-400 rounded-full text-xs font-bold">เกมที่ 5 • ไฟ 5 ดวง (หลากสี)</span>
@@ -188,7 +193,6 @@
                 <h1 id="intro-title" class="text-3xl font-bold mt-4 mb-2"></h1>
                 <p id="intro-desc" class="text-slate-300 mb-6"></p>
 
-                <!-- แสดงภาพ GIF ตัวอย่างตามเกมที่เลือก -->
                 <div class="bg-slate-900 rounded-xl p-4 mb-6 border border-slate-700 flex flex-col items-center">
                     <div class="text-xs text-slate-400 mb-2">ตัวอย่างวิธีการเล่น (GIF Animation)</div>
                     <img id="intro-gif" src="" alt="ตัวอย่างวิธีเล่น" class="max-h-56 rounded-lg shadow-lg">
@@ -197,7 +201,6 @@
                     </div>
                 </div>
 
-                <!-- กรอกชื่อผู้เล่นและตั้งค่าก่อนเข้าเกม -->
                 <div class="bg-slate-900/70 p-5 rounded-xl border border-slate-700 text-left mb-6 space-y-4">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
@@ -214,7 +217,6 @@
                         </div>
                     </div>
 
-                    <!-- ส่วนเลือกสีเป้าหมาย (แสดงเฉพาะเกมที่ 5: Color Match) -->
                     <div id="color-setting-box" class="hidden pt-2 border-t border-slate-700">
                         <label class="block text-sm font-medium text-purple-400 mb-2">🎨 กำหนดสีเป้าหมายที่ต้องกด:</label>
                         <div class="flex flex-wrap gap-3" id="color-picker-buttons">
@@ -253,38 +255,35 @@
                 <button onclick="abortGame()" class="px-3 py-1.5 bg-red-600/80 hover:bg-red-600 rounded-lg text-sm">ยกเลิกเกม</button>
             </div>
 
-            <!-- ป้ายแจ้งสีเป้าหมาย (แสดงเฉพาะเกม 5) -->
             <div id="target-color-banner" class="hidden mb-6 p-3 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center gap-3">
                 <span class="text-slate-300 font-medium">สีเป้าหมายที่ต้องกด:</span>
                 <span id="target-color-chip" class="px-4 py-1 rounded-full font-bold text-sm shadow"></span>
             </div>
 
-            <!-- พื้นที่ไฟทั้ง 5 ดวงแบบเรียลไทม์ (โชว์ทันทีตั้งแต่เริ่มกระพริบ) -->
             <div id="arena-area">
                 <div class="grid grid-cols-5 gap-4 mb-8">
                     <button id="light-1" onclick="hitLight(1)" class="light-bulb h-32 md:h-40 rounded-2xl bg-slate-800 border-4 border-slate-600 flex flex-col items-center justify-center cursor-pointer">
                         <span class="text-3xl font-black">1</span>
-                        <span class="text-xs opacity-75 mt-1">กล่องไฟ 1</span>
+                        <span class="text-xs opacity-75 mt-1">ปุ่มไร้สาย 1</span>
                     </button>
                     <button id="light-2" onclick="hitLight(2)" class="light-bulb h-32 md:h-40 rounded-2xl bg-slate-800 border-4 border-slate-600 flex flex-col items-center justify-center cursor-pointer">
                         <span class="text-3xl font-black">2</span>
-                        <span class="text-xs opacity-75 mt-1">กล่องไฟ 2</span>
+                        <span class="text-xs opacity-75 mt-1">ปุ่มไร้สาย 2</span>
                     </button>
                     <button id="light-3" onclick="hitLight(3)" class="light-bulb h-32 md:h-40 rounded-2xl bg-slate-800 border-4 border-slate-600 flex flex-col items-center justify-center cursor-pointer">
                         <span class="text-3xl font-black">3</span>
-                        <span class="text-xs opacity-75 mt-1">กล่องไฟ 3</span>
+                        <span class="text-xs opacity-75 mt-1">ปุ่มไร้สาย 3</span>
                     </button>
                     <button id="light-4" onclick="hitLight(4)" class="light-bulb h-32 md:h-40 rounded-2xl bg-slate-800 border-4 border-slate-600 flex flex-col items-center justify-center cursor-pointer">
                         <span class="text-3xl font-black">4</span>
-                        <span class="text-xs opacity-75 mt-1">กล่องไฟ 4</span>
+                        <span class="text-xs opacity-75 mt-1">ปุ่มไร้สาย 4</span>
                     </button>
                     <button id="light-5" onclick="hitLight(5)" class="light-bulb h-32 md:h-40 rounded-2xl bg-slate-800 border-4 border-slate-600 flex flex-col items-center justify-center cursor-pointer">
                         <span class="text-3xl font-black">5</span>
-                        <span class="text-xs opacity-75 mt-1">กล่องไฟ 5</span>
+                        <span class="text-xs opacity-75 mt-1">ปุ่มไร้สาย 5</span>
                     </button>
                 </div>
 
-                <!-- ข้อมูลการกดแบบเรียลไทม์ -->
                 <div class="bg-slate-800 rounded-xl border border-slate-700 p-4">
                     <h3 class="font-bold text-emerald-400 mb-3">📡 ข้อมูลการกดปุ่มแบบเรียลไทม์ (Real-time Logs)</h3>
                     <div id="realtime-log-list" class="space-y-2 max-h-56 overflow-y-auto text-sm"></div>
@@ -416,7 +415,6 @@
         let currentSportType = 'ทั่วไป';
         let targetColorKey = 'blue';
 
-        // ตัวแปรควบคุมขณะเล่น
         let gameActive = false;
         let isStarting = false;
         let totalRounds = 10;
@@ -432,6 +430,48 @@
         let noGoTimeout = null;
         let blitzTimer = null;
         let blitzSecondsLeft = 30;
+
+        // ตัวแปรสำหรับซิงก์กับบอร์ด ESP8266
+        let roundToken = 0;
+        let lastProcessedHitId = 0;
+
+        // สั่งเปลี่ยนสีไฟและสถานะ in_game ไปยังเซิร์ฟเวอร์ (ESP8266 จะดึงไปแสดงพร้อมกัน)
+        async function syncHardwareLights(lightMap, tokenValue, inGame = null) {
+            try {
+                const payload = { lights: lightMap, round_token: tokenValue };
+                if (inGame !== null) payload.in_game = inGame;
+                await fetch('/api/device/set_lights', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (e) {}
+        }
+
+        // ตรวจสอบสถานะออนไลน์ของ ESP8266 และรับสัญญาณปุ่มกดจริงทุกๆ 80ms
+        setInterval(async () => {
+            try {
+                const res = await fetch('/api/device/status');
+                const data = await res.json();
+
+                for (let i = 1; i <= 5; i++) {
+                    const badge = document.getElementById(`esp-badge-${i}`);
+                    if (!badge) continue;
+                    if (data.online[String(i)]) {
+                        badge.className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/40';
+                    } else {
+                        badge.className = 'px-2 py-0.5 rounded bg-slate-700 text-slate-400';
+                    }
+                }
+
+                if (data.last_hit && data.last_hit.hit_id > lastProcessedHitId) {
+                    lastProcessedHitId = data.last_hit.hit_id;
+                    if (gameActive && data.last_hit.round_token === roundToken) {
+                        hitLight(data.last_hit.node_id, data.last_hit.reaction_time_ms);
+                    }
+                }
+            } catch (e) {}
+        }, 80);
 
         function showView(viewName) {
             ['dashboard', 'game-select', 'game-intro', 'game-play', 'game-result'].forEach(v => {
@@ -496,7 +536,7 @@
             const logs = await res.json();
             document.getElementById('modal-log-content').innerHTML = logs.map(l => `
                 <div class="flex justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-700">
-                    <span>ครั้งที่ ${l.round_no} | 💡 กล่องไฟ <b>#${l.light_number}</b></span>
+                    <span>ครั้งที่ ${l.round_no} | 💡 ปุ่มไร้สาย <b>#${l.light_number}</b></span>
                     <span class="${l.status === 'error' ? 'text-rose-400' : 'text-emerald-400'} font-bold">
                         ${l.status === 'error' ? 'กดพลาด' : l.response_time_ms + ' ms'}
                     </span>
@@ -534,7 +574,6 @@
             showView('game-intro');
         }
 
-        // เริ่มเกม: โชว์ปุ่มทันที -> กระพริบแดง 4 รอบ -> รอบที่ 5 สีเขียว -> เริ่มเกม!
         function startGameFlow() {
             const nameInput = document.getElementById('input-player-name').value.trim();
             if (!nameInput) {
@@ -558,9 +597,10 @@
             showView('game-play');
             document.getElementById('live-player').innerText = currentPlayerName;
             document.getElementById('realtime-log-list').innerHTML = '';
-            resetAllLights();
 
-            // แสดงแถบสีเป้าหมายเฉพาะเกม 5
+            // ดับไฟเขียวสถานะบนโมดูลทันทีเพื่อเข้าสู่โหมดนับถอยหลัง
+            resetAllLights(true, true);
+
             const banner = document.getElementById('target-color-banner');
             if (currentGameKey === 'colormatch') {
                 const cInfo = COLOR_INFO[targetColorKey];
@@ -572,7 +612,6 @@
                 banner.classList.add('hidden');
             }
 
-            // ปรับสถานะปุ่มตามโหมด (Simple ใช้เฉพาะดวงที่ 3)
             const activeIndexes = currentGameKey === 'simple' ? [3] : [1, 2, 3, 4, 5];
             for (let i = 1; i <= 5; i++) {
                 const el = document.getElementById(`light-${i}`);
@@ -588,45 +627,44 @@
                 document.getElementById('live-counter').innerText = `0 / ${totalRounds}`;
             }
 
-            // ลำดับไฟกระพริบเตรียมพร้อม: สีแดง 4 รอบ + รอบสุดท้ายสีเขียว
-            const stepDuration = 900; // รอบละ 0.9 วินาที (ติด 0.55 วิ / ดับ 0.35 วิ)
+            // ไฟกระพริบสีแดง 4 รอบ + รอบสุดท้ายสีเขียว (ซิงก์ขึ้นพร้อมกันทั้งหน้าเว็บและ ESP8266)
+            const startOffset = 350;
+            const stepDuration = 900;
             for (let step = 1; step <= 4; step++) {
-                const onTime = (step - 1) * stepDuration;
+                const onTime = startOffset + (step - 1) * stepDuration;
                 const offTime = onTime + 550;
 
                 blinkTimeouts.push(setTimeout(() => {
                     if (!isStarting) return;
                     document.getElementById('live-status').innerText = `🔴 เตรียมพร้อม... (${step}/4)`;
-                    setLightsColor(activeIndexes, 'light-red');
+                    setLightsColor(activeIndexes, 'light-red', 'red');
                 }, onTime));
 
                 blinkTimeouts.push(setTimeout(() => {
                     if (!isStarting) return;
-                    resetAllLights();
+                    resetAllLights(true, true);
                 }, offTime));
             }
 
-            // รอบที่ 5: กระพริบสีเขียว (GO!)
-            const greenStartTime = 4 * stepDuration;
+            const greenStartTime = startOffset + 4 * stepDuration;
             blinkTimeouts.push(setTimeout(() => {
                 if (!isStarting) return;
                 document.getElementById('live-status').innerText = '🟢 เริ่มได้! (GO!)';
-                setLightsColor(activeIndexes, 'light-green');
+                setLightsColor(activeIndexes, 'light-green', 'green');
             }, greenStartTime));
 
-            // จบไฟเขียว -> เริ่มเกมจริง
             blinkTimeouts.push(setTimeout(() => {
                 if (!isStarting) return;
                 isStarting = false;
                 gameActive = true;
-                resetAllLights();
+                resetAllLights(true, true);
 
                 if (currentGameKey === 'gonogo') {
                     document.getElementById('live-status').innerText = '🟢 กดสีเขียว | 🔴 ห้ามกดสีแดง!';
                 } else if (currentGameKey === 'colormatch') {
                     document.getElementById('live-status').innerText = `🎨 กดเฉพาะปุ่ม "${COLOR_INFO[targetColorKey].label}" เท่านั้น!`;
                 } else {
-                    document.getElementById('live-status').innerText = '🟢 กำลังทดสอบ (กดไฟให้เร็วที่สุด!)';
+                    document.getElementById('live-status').innerText = '🟢 กำลังทดสอบ (กดปุ่มไฟที่สว่าง!)';
                 }
 
                 if (currentGameKey === 'blitz') startBlitzTimer();
@@ -634,9 +672,14 @@
             }, greenStartTime + 650));
         }
 
-        function setLightsColor(indexes, cssClass) {
-            resetAllLights();
-            indexes.forEach(i => document.getElementById(`light-${i}`).classList.add(cssClass));
+        function setLightsColor(indexes, cssClass, colorName) {
+            resetAllLights(false);
+            const hwMap = {"1": "none", "2": "none", "3": "none", "4": "none", "5": "none"};
+            indexes.forEach(i => {
+                document.getElementById(`light-${i}`).classList.add(cssClass);
+                hwMap[String(i)] = colorName;
+            });
+            syncHardwareLights(hwMap, 0, true);
         }
 
         function clearAllBlinkTimeouts() {
@@ -657,37 +700,38 @@
 
         function triggerNextLight() {
             if (!gameActive) return;
-            resetAllLights();
+            resetAllLights(true, true);
             clearTimeout(noGoTimeout);
 
             const delay = currentGameKey === 'blitz' ? 80 : (Math.floor(Math.random() * 750) + 400);
 
             nextLightTimeout = setTimeout(() => {
                 if (!gameActive) return;
+                roundToken++;
 
-                // โหมดเกม 5: Color Match (สุ่มสีขึ้นครบทั้ง 5 ปุ่ม โดยมี 1 ปุ่มเป็นสีเป้าหมาย)
                 if (currentGameKey === 'colormatch') {
                     const targetPos = Math.floor(Math.random() * 5) + 1;
                     activeLight = targetPos;
                     activeColor = targetColorKey;
 
                     const otherColors = Object.keys(COLOR_INFO).filter(c => c !== targetColorKey);
-                    // สลับตำแหน่งสีหลอกแบบสุ่ม
                     for (let i = otherColors.length - 1; i > 0; i--) {
                         const j = Math.floor(Math.random() * (i + 1));
                         [otherColors[i], otherColors[j]] = [otherColors[j], otherColors[i]];
                     }
 
+                    const hwMap = {};
                     let distractorIdx = 0;
                     for (let i = 1; i <= 5; i++) {
                         const colorToUse = (i === targetPos) ? targetColorKey : otherColors[distractorIdx++];
                         document.getElementById(`light-${i}`).classList.add(COLOR_INFO[colorToUse].css);
+                        hwMap[String(i)] = colorToUse;
                     }
                     lightOnTimestamp = performance.now();
+                    syncHardwareLights(hwMap, roundToken, true);
                     return;
                 }
 
-                // โหมดเกม 1 - 4
                 let lightNum = 3;
                 if (currentGameKey !== 'simple') {
                     do {
@@ -703,10 +747,15 @@
                 const el = document.getElementById(`light-${lightNum}`);
                 el.classList.add(activeColor === 'red' ? 'light-red' : 'light-green');
 
+                const hwMap = {"1": "none", "2": "none", "3": "none", "4": "none", "5": "none"};
+                hwMap[String(lightNum)] = activeColor;
+                syncHardwareLights(hwMap, roundToken, true);
+
                 if (activeColor === 'red') {
                     noGoTimeout = setTimeout(() => {
                         if (!gameActive || activeLight !== lightNum) return;
                         activeLight = null;
+                        resetAllLights(true, true);
                         appendRealtimeLog(`✅ ปล่อยผ่านไฟสีแดง (#${lightNum}) ได้ถูกต้อง`, 'text-blue-400');
                         triggerNextLight();
                     }, 1500);
@@ -714,15 +763,17 @@
             }, delay);
         }
 
-        function hitLight(lightNum) {
+        function hitLight(lightNum, hwReactionMs = null) {
             if (!gameActive || activeLight === null) return;
 
-            // ตรวจสอบการกดของเกม 5 (Color Match)
+            const reactionTime = (hwReactionMs !== null && hwReactionMs > 0)
+                ? hwReactionMs
+                : Math.round(performance.now() - lightOnTimestamp);
+
             if (currentGameKey === 'colormatch') {
-                const reactionTime = Math.round(performance.now() - lightOnTimestamp);
                 const isCorrect = (lightNum === activeLight);
                 activeLight = null;
-                resetAllLights();
+                resetAllLights(true, true);
 
                 if (!isCorrect) {
                     errorCount++;
@@ -732,12 +783,11 @@
                         response_time_ms: reactionTime,
                         status: 'error'
                     });
-                    appendRealtimeLog(`❌ กดผิดสี! กล่องไฟ #${lightNum} ไม่ใช่${COLOR_INFO[targetColorKey].label} (${reactionTime} ms)`, 'text-rose-400');
+                    appendRealtimeLog(`❌ กดผิดสี! ปุ่ม #${lightNum} ไม่ใช่${COLOR_INFO[targetColorKey].label} (${reactionTime} ms)`, 'text-rose-400');
                     setTimeout(triggerNextLight, 350);
                     return;
                 }
 
-                // กดถูกสีเป้าหมาย
                 document.getElementById(`light-${lightNum}`).classList.add('light-hit');
                 currentRound++;
                 sessionLogs.push({
@@ -757,15 +807,11 @@
                 return;
             }
 
-            // ตรวจสอบการกดของเกม 1 - 4
             if (activeLight !== lightNum) return;
 
             clearTimeout(noGoTimeout);
-            const reactionTime = Math.round(performance.now() - lightOnTimestamp);
             activeLight = null;
-
-            const btn = document.getElementById(`light-${lightNum}`);
-            btn.classList.remove('light-green', 'light-red');
+            resetAllLights(true, true);
 
             if (activeColor === 'red') {
                 errorCount++;
@@ -775,12 +821,12 @@
                     response_time_ms: reactionTime,
                     status: 'error'
                 });
-                appendRealtimeLog(`❌ กดพลาด! ไฟกล่อง #${lightNum} เป็นสีแดง (${reactionTime} ms)`, 'text-rose-400');
+                appendRealtimeLog(`❌ กดพลาด! ปุ่ม #${lightNum} เป็นสีแดง (${reactionTime} ms)`, 'text-rose-400');
                 setTimeout(triggerNextLight, 400);
                 return;
             }
 
-            btn.classList.add('light-hit');
+            document.getElementById(`light-${lightNum}`).classList.add('light-hit');
             currentRound++;
             sessionLogs.push({
                 round_no: currentRound,
@@ -792,7 +838,7 @@
             if (currentGameKey !== 'blitz') {
                 document.getElementById('live-counter').innerText = `${currentRound} / ${totalRounds}`;
             }
-            appendRealtimeLog(`ครั้งที่ ${currentRound} → กดกล่องไฟ #${lightNum} | ${reactionTime} ms`, 'text-emerald-400');
+            appendRealtimeLog(`ครั้งที่ ${currentRound} → กดปุ่มไร้สาย #${lightNum} | ${reactionTime} ms`, 'text-emerald-400');
 
             if (currentGameKey !== 'blitz' && currentRound >= totalRounds) {
                 finishGame();
@@ -810,9 +856,12 @@
             `);
         }
 
-        function resetAllLights() {
+        function resetAllLights(syncOff = false, inGame = null) {
             for (let i = 1; i <= 5; i++) {
                 document.getElementById(`light-${i}`).classList.remove(...ALL_COLOR_CLASSES);
+            }
+            if (syncOff) {
+                syncHardwareLights({"1": "none", "2": "none", "3": "none", "4": "none", "5": "none"}, 0, inGame);
             }
         }
 
@@ -823,7 +872,7 @@
             clearInterval(blitzTimer);
             clearTimeout(nextLightTimeout);
             clearTimeout(noGoTimeout);
-            resetAllLights();
+            resetAllLights(true, false); // คืนสถานะไฟเขียวพร้อมเล่นบนโมดูล
             showView('game-select');
         }
 
@@ -832,7 +881,7 @@
             clearInterval(blitzTimer);
             clearTimeout(nextLightTimeout);
             clearTimeout(noGoTimeout);
-            resetAllLights();
+            resetAllLights(true, false); // คืนสถานะไฟเขียวพร้อมเล่นบนโมดูล
 
             const cfg = GAMES[currentGameKey];
             const modeLabel = currentGameKey === 'colormatch'
@@ -877,7 +926,7 @@
             document.getElementById('res-log-table').innerHTML = sessionLogs.map(l => `
                 <tr>
                     <td class="py-2">ครั้งที่ ${l.round_no}</td>
-                    <td class="py-2">💡 ดวงที่ ${l.light_number}</td>
+                    <td class="py-2">💡 ปุ่มไร้สาย ${l.light_number}</td>
                     <td class="py-2 ${l.status === 'error' ? 'text-rose-400' : 'text-emerald-400'}">${l.status === 'error' ? 'กดพลาด' : 'สำเร็จ'}</td>
                     <td class="py-2 font-bold">${l.response_time_ms} ms</td>
                 </tr>
@@ -886,6 +935,8 @@
             showView('game-result');
         }
 
+        // ตั้งสถานะเริ่มต้นเป็นพร้อมเล่น (ไฟเขียวบนโมดูล) และโหลดแดชบอร์ด
+        resetAllLights(true, false);
         loadDashboard();
     </script>
 </body>

@@ -1,18 +1,27 @@
 from flask import Flask, render_template, request, jsonify
 import sqlite3
 import os
+import time
 from datetime import datetime
 
 app = Flask(__name__)
 
-# กำหนด Path ไฟล์ฐานข้อมูลให้คงที่ในโฟลเดอร์โปรเจกต์ เพื่อเก็บข้อมูลถาวรทุกครั้งที่เปิดใหม่
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_NAME = os.path.join(BASE_DIR, "reaction_game.db")
+
+# เก็บสถานะเรียลไทม์สำหรับสื่อสารกับบอร์ด ESP8266 ทั้ง 5 ตัว
+DEVICE_STATE = {
+    "lights": {"1": "none", "2": "none", "3": "none", "4": "none", "5": "none"},
+    "round_token": 0,
+    "in_game": False,
+    "last_seen": {1: 0, 2: 0, 3: 0, 4: 0, 5: 0},
+    "hit_counter": 0,
+    "last_hit": None
+}
 
 def init_db():
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
-        # 1. ตารางข้อมูลนักกีฬา (Athletes)
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS athletes (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -21,7 +30,6 @@ def init_db():
                 created_at TEXT
             )
         ''')
-        # 2. ตารางรอบการฝึกซ้อม (Sessions)
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS sessions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -36,7 +44,6 @@ def init_db():
                 FOREIGN KEY (athlete_id) REFERENCES athletes (id)
             )
         ''')
-        # 3. ตารางบันทึกสถิติเชิงลึก (Logs)
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -48,25 +55,71 @@ def init_db():
                 FOREIGN KEY (session_id) REFERENCES sessions (id)
             )
         ''')
-
-        # อัปเกรดคอลัมน์อัตโนมัติ (กรณีมีไฟล์ .db เก่าอยู่แล้ว จะไม่ลบข้อมูลเดิม)
-        existing_session_cols = [col[1] for col in cursor.execute("PRAGMA table_info(sessions)")]
-        if "total_hits" not in existing_session_cols:
-            cursor.execute("ALTER TABLE sessions ADD COLUMN total_hits INTEGER DEFAULT 0")
-        if "errors" not in existing_session_cols:
-            cursor.execute("ALTER TABLE sessions ADD COLUMN errors INTEGER DEFAULT 0")
-
-        existing_log_cols = [col[1] for col in cursor.execute("PRAGMA table_info(logs)")]
-        if "status" not in existing_log_cols:
-            cursor.execute("ALTER TABLE logs ADD COLUMN status TEXT DEFAULT 'valid'")
-
         conn.commit()
 
 @app.route('/')
 def index():
     return render_template('index.html')
 
-# API: ดึงรายชื่อผู้เล่นทั้งหมดที่เคยบันทึกไว้ (ใช้ทำ Autocomplete ก่อนเริ่มเกม)
+# ==================== API สำหรับบอร์ด ESP8266 ====================
+
+# 1. ESP8266 เรียกถามสถานะสีไฟของตัวเอง
+@app.route('/api/device/state/<int:node_id>', methods=['GET'])
+def device_get_state(node_id):
+    if 1 <= node_id <= 5:
+        DEVICE_STATE["last_seen"][node_id] = time.time()
+    color = DEVICE_STATE["lights"].get(str(node_id), "none")
+    return jsonify({
+        "color": color,
+        "round_token": DEVICE_STATE["round_token"],
+        "in_game": DEVICE_STATE["in_game"]
+    })
+
+# 2. ESP8266 ส่งค่าเวลาตอบสนองเมื่อถูกกดปุ่มจริง
+@app.route('/api/device/hit', methods=['POST'])
+def device_report_hit():
+    data = request.json or {}
+    node_id = int(data.get("node_id", 0))
+    reaction_time_ms = int(data.get("reaction_time_ms", 0))
+    round_token = int(data.get("round_token", 0))
+
+    if 1 <= node_id <= 5:
+        DEVICE_STATE["last_seen"][node_id] = time.time()
+        DEVICE_STATE["lights"][str(node_id)] = "none"
+        DEVICE_STATE["hit_counter"] += 1
+        DEVICE_STATE["last_hit"] = {
+            "hit_id": DEVICE_STATE["hit_counter"],
+            "node_id": node_id,
+            "reaction_time_ms": reaction_time_ms,
+            "round_token": round_token
+        }
+    return jsonify({"status": "ok"})
+
+# 3. หน้าเว็บสั่งอัปเดตสีไฟของทั้ง 5 ปุ่ม
+@app.route('/api/device/set_lights', methods=['POST'])
+def web_set_lights():
+    data = request.json or {}
+    lights = data.get("lights", {})
+    round_token = int(data.get("round_token", 0))
+    for i in range(1, 6):
+        DEVICE_STATE["lights"][str(i)] = lights.get(str(i), "none")
+    DEVICE_STATE["round_token"] = round_token
+    if "in_game" in data:
+        DEVICE_STATE["in_game"] = bool(data["in_game"])
+    return jsonify({"status": "ok"})
+
+# 4. หน้าเว็บเช็กสถานะออนไลน์ของบอร์ด 1-5 และรับค่าการกดล่าสุด
+@app.route('/api/device/status', methods=['GET'])
+def web_device_status():
+    now = time.time()
+    online = {str(i): (now - DEVICE_STATE["last_seen"][i] < 3.0) for i in range(1, 6)}
+    return jsonify({
+        "online": online,
+        "last_hit": DEVICE_STATE["last_hit"]
+    })
+
+# ==================== API ฐานข้อมูลหลัก ====================
+
 @app.route('/api/athletes', methods=['GET'])
 def get_athletes():
     with sqlite3.connect(DB_NAME) as conn:
@@ -75,13 +128,11 @@ def get_athletes():
         cursor.execute("SELECT id, name, sport_type FROM athletes ORDER BY name ASC")
         return jsonify([dict(row) for row in cursor.fetchall()])
 
-# API: ดึงข้อมูลแดชบอร์ดและประวัติทั้งหมดจากฐานข้อมูลถาวร
 @app.route('/api/dashboard', methods=['GET'])
 def get_dashboard():
     with sqlite3.connect(DB_NAME) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
-
         cursor.execute('''
             SELECT s.id, a.name as athlete_name, a.sport_type, s.mode,
                    s.total_hits, s.errors, s.avg_time_ms, s.best_time_ms, s.created_at
@@ -99,13 +150,10 @@ def get_dashboard():
             WHERE avg_time_ms > 0
         ''')
         summary = dict(cursor.fetchone())
-
         cursor.execute("SELECT COUNT(*) as total_players FROM athletes")
         summary["total_players"] = cursor.fetchone()["total_players"]
-
         return jsonify({"summary": summary, "sessions": sessions})
 
-# API: ดึงรายละเอียดการกด (Logs) ของแต่ละรอบ
 @app.route('/api/sessions/<int:session_id>/logs', methods=['GET'])
 def get_session_logs(session_id):
     with sqlite3.connect(DB_NAME) as conn:
@@ -114,7 +162,6 @@ def get_session_logs(session_id):
         cursor.execute("SELECT * FROM logs WHERE session_id = ? ORDER BY round_no ASC", (session_id,))
         return jsonify([dict(row) for row in cursor.fetchall()])
 
-# API: บันทึกผลการเล่น (สร้างชื่อผู้เล่นใหม่อัตโนมัติหากยังไม่มี หรือใช้ ID เดิมหากเคยเล่นแล้ว)
 @app.route('/api/save_game', methods=['POST'])
 def save_game():
     data = request.json
@@ -136,7 +183,6 @@ def save_game():
 
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
-        # ค้นหาชื่อผู้เล่นเดิม (ไม่สนตัวพิมพ์เล็ก-ใหญ่)
         cursor.execute("SELECT id FROM athletes WHERE LOWER(name) = LOWER(?)", (player_name,))
         row = cursor.fetchone()
         if row:
@@ -169,7 +215,8 @@ def save_game():
         "avg_time_ms": avg_time,
         "best_time_ms": best_time
     })
+
 init_db()
+
 if __name__ == '__main__':
-    print(f"Database connected at: {DB_NAME}")
     app.run(debug=True, host='0.0.0.0', port=5000)
