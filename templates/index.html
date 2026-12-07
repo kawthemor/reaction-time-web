@@ -1,344 +1,433 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบวัดปฏิกิริยาการตอบสนองแบบไร้สาย (ESP8266)</title>
+    <title>ReflexLab Pro — Wireless Reaction & Agility Analytics</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Prompt', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        .light-bulb { transition: all 0.08s ease; }
-        .light-green {
-            background-color: #22c55e !important;
-            box-shadow: 0 0 35px #22c55e;
-            transform: scale(1.06);
+        body {
+            background-color: #090d16;
+            background-image: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.08) 0%, transparent 55%);
+        }
+
+        /* สไตล์ปุ่มฝึกซ้อมทรง Pod */
+        .pod-unit {
+            transition: transform 0.08s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.08s ease, background-color 0.08s ease, border-color 0.08s ease;
+            position: relative;
+        }
+        .pod-unit:active {
+            transform: scale(0.96);
+        }
+
+        .pod-green {
+            background: radial-gradient(circle at 35% 35%, #4ade80, #16a34a) !important;
             border-color: #bbf7d0 !important;
+            box-shadow: 0 0 45px rgba(34, 197, 94, 0.65), inset 0 0 20px rgba(255, 255, 255, 0.4) !important;
+            transform: scale(1.05);
             color: #052e16 !important;
         }
-        .light-red {
-            background-color: #ef4444 !important;
-            box-shadow: 0 0 35px #ef4444;
-            transform: scale(1.06);
+        .pod-red {
+            background: radial-gradient(circle at 35% 35%, #f87171, #dc2626) !important;
             border-color: #fecaca !important;
+            box-shadow: 0 0 45px rgba(239, 68, 68, 0.65), inset 0 0 20px rgba(255, 255, 255, 0.35) !important;
+            transform: scale(1.05);
             color: #ffffff !important;
         }
-        .light-blue {
-            background-color: #3b82f6 !important;
-            box-shadow: 0 0 35px #3b82f6;
-            transform: scale(1.06);
+        .pod-blue {
+            background: radial-gradient(circle at 35% 35%, #60a5fa, #2563eb) !important;
             border-color: #bfdbfe !important;
+            box-shadow: 0 0 45px rgba(59, 130, 246, 0.65), inset 0 0 20px rgba(255, 255, 255, 0.35) !important;
+            transform: scale(1.05);
             color: #ffffff !important;
         }
-        .light-yellow {
-            background-color: #eab308 !important;
-            box-shadow: 0 0 35px #eab308;
-            transform: scale(1.06);
+        .pod-yellow {
+            background: radial-gradient(circle at 35% 35%, #facc15, #ca8a04) !important;
             border-color: #fef08a !important;
+            box-shadow: 0 0 45px rgba(234, 179, 8, 0.65), inset 0 0 20px rgba(255, 255, 255, 0.4) !important;
+            transform: scale(1.05);
             color: #422006 !important;
         }
-        .light-purple {
-            background-color: #a855f7 !important;
-            box-shadow: 0 0 35px #a855f7;
-            transform: scale(1.06);
+        .pod-purple {
+            background: radial-gradient(circle at 35% 35%, #c084fc, #9333ea) !important;
             border-color: #e9d5ff !important;
+            box-shadow: 0 0 45px rgba(168, 85, 247, 0.65), inset 0 0 20px rgba(255, 255, 255, 0.35) !important;
+            transform: scale(1.05);
             color: #ffffff !important;
         }
-        .light-hit {
-            background-color: #38bdf8 !important;
-            box-shadow: 0 0 25px #38bdf8;
-        }
-        .light-disabled {
-            opacity: 0.25;
-            pointer-events: none;
+        .pod-hit {
+            background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7) !important;
+            border-color: #e0f2fe !important;
+            box-shadow: 0 0 30px rgba(56, 189, 248, 0.5) !important;
         }
     </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+<body class="text-slate-100 min-h-screen font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
 
-    <!-- แถบเมนูด้านบน + สถานะบอร์ด ESP8266 -->
-    <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex flex-wrap justify-between items-center gap-4">
-        <div class="flex items-center gap-4">
-            <div class="text-xl font-bold text-emerald-400">⚡ Reaction Time System</div>
-            <div class="hidden sm:flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-700 text-xs">
-                <span class="text-slate-400 mr-1">ESP8266:</span>
-                <span id="esp-badge-1" class="px-2 py-0.5 rounded bg-slate-700 text-slate-400">ปุ่ม 1</span>
-                <span id="esp-badge-2" class="px-2 py-0.5 rounded bg-slate-700 text-slate-400">ปุ่ม 2</span>
-                <span id="esp-badge-3" class="px-2 py-0.5 rounded bg-slate-700 text-slate-400">ปุ่ม 3</span>
-                <span id="esp-badge-4" class="px-2 py-0.5 rounded bg-slate-700 text-slate-400">ปุ่ม 4</span>
-                <span id="esp-badge-5" class="px-2 py-0.5 rounded bg-slate-700 text-slate-400">ปุ่ม 5</span>
-            </div>
-        </div>
-        <div class="space-x-3">
-            <button onclick="showView('dashboard')" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 font-medium">📊 แดชบอร์ด & ดาต้าเบส</button>
-            <button onclick="showView('game-select')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold text-white">🎮 เลือกเกม</button>
-        </div>
-    </nav>
-
-    <main class="max-w-6xl mx-auto p-6">
-
-        <!-- ==================== 1. หน้าแดชบอร์ด & ดาต้าเบส ==================== -->
-        <section id="view-dashboard">
-            <div class="flex justify-between items-center mb-6">
+    <!-- ==================== Top Navigation Bar ==================== -->
+    <header class="sticky top-0 z-40 bg-[#0b101d]/85 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="showView('studio')">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
                 <div>
-                    <h1 class="text-2xl font-bold">แดชบอร์ดและฐานข้อมูล (SQLite3)</h1>
-                    <p class="text-slate-400 text-sm">ข้อมูลทุกการทดสอบถูกจัดเก็บถาวรและสามารถเรียกดูย้อนหลังได้ตลอด</p>
+                    <div class="font-extrabold tracking-tight text-white text-lg leading-none">REFLEX<span class="text-emerald-400">LAB</span></div>
+                    <div class="text-[10px] uppercase tracking-widest text-slate-400 mt-0.5">Wireless Agility System</div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
-                    <div class="text-slate-400 text-sm">ผู้เล่นในระบบทั้งหมด</div>
-                    <div id="stat-players" class="text-3xl font-bold text-blue-400 mt-1">0</div>
+            <!-- Live Hardware Pod Status Bar -->
+            <div class="hidden md:flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3.5 py-1.5 rounded-full">
+                <span class="text-xs font-medium text-slate-400 mr-1 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                    Hardware Pods:
+                </span>
+                <div id="esp-badge-1" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-500 transition">Pod 1</div>
+                <div id="esp-badge-2" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-500 transition">Pod 2</div>
+                <div id="esp-badge-3" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-500 transition">Pod 3</div>
+                <div id="esp-badge-4" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-500 transition">Pod 4</div>
+                <div id="esp-badge-5" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-500 transition">Pod 5</div>
+            </div>
+
+            <!-- Navigation Switcher -->
+            <nav class="flex items-center gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                <button id="nav-studio" onclick="showView('studio')" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-emerald-500 text-slate-950 shadow">
+                    Training Studio
+                </button>
+                <button id="nav-analytics" onclick="showView('analytics')" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white">
+                    Analytics & Logs
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+
+        <!-- ==================== VIEW 1: TRAINING STUDIO (เลือกจำนวนปุ่ม -> เลือกเกม -> ตั้งค่า) ==================== -->
+        <section id="view-studio" class="space-y-8">
+            <!-- Hero Header -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800/80 pb-6">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-3">
+                        15 Specialized Drills • Millisecond Precision
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">ตั้งค่าการฝึกซ้อมและทดสอบปฏิกิริยา</h1>
+                    <p class="text-slate-400 text-sm mt-1">เลือกจำนวนปุ่มไร้สายที่ต้องการใช้งาน จากนั้นเลือกโปรแกรมการฝึกซ้อมที่เหมาะสม</p>
                 </div>
-                <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
-                    <div class="text-slate-400 text-sm">จำนวนรอบทดสอบทั้งหมด</div>
-                    <div id="stat-total" class="text-3xl font-bold text-white mt-1">0</div>
-                </div>
-                <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
-                    <div class="text-slate-400 text-sm">เวลาตอบสนองเฉลี่ยรวม</div>
-                    <div id="stat-avg" class="text-3xl font-bold text-emerald-400 mt-1">-</div>
-                </div>
-                <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
-                    <div class="text-slate-400 text-sm">สถิติเร็วที่สุด (Best)</div>
-                    <div id="stat-best" class="text-3xl font-bold text-amber-400 mt-1">-</div>
+                <div class="text-xs text-slate-400 bg-slate-900/80 border border-slate-800 px-4 py-2.5 rounded-xl">
+                    สถานะไฟโมดูล: <span class="text-red-400 font-semibold">แดง</span> = รอเชื่อมต่อ • <span class="text-blue-400 font-semibold">น้ำเงิน</span> = พร้อมใช้งาน
                 </div>
             </div>
 
-            <div class="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
-                <div class="p-4 border-b border-slate-700 font-semibold flex justify-between items-center">
-                    <span>ตารางบันทึกประวัติการฝึกซ้อม (Persistent Sessions)</span>
-                    <input type="text" id="search-player" oninput="filterTable()" placeholder="🔍 ค้นหาชื่อผู้เล่น..." 
-                           class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-normal text-white">
+            <!-- STEP 1: เลือกจำนวนปุ่มไร้สาย -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-extrabold">1</span>
+                        เลือกจำนวนปุ่มไร้สาย (Select Active Pods)
+                    </h2>
+                    <span id="pod-hardware-hint" class="text-xs text-emerald-400 font-medium">ใช้ปุ่มไร้สายหมายเลข 1 ถึง 5</span>
                 </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="pod-count-selector">
+                    <!-- Render by JS -->
+                </div>
+            </div>
+
+            <!-- STEP 2: เลือกโปรแกรมการฝึกซ้อม (3 เกมตามจำนวนปุ่มที่เลือก) -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-extrabold">2</span>
+                        เลือกโปรแกรมการฝึกซ้อม (<span id="selected-pod-label" class="text-emerald-400">5 ปุ่ม</span>)
+                    </h2>
+                    <span class="text-xs text-slate-500">3 โปรแกรมเฉพาะทางสำหรับชุดอุปกรณ์นี้</span>
+                </div>
+
+                <div id="drill-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <!-- Render by JS -->
+                </div>
+            </div>
+
+            <!-- STEP 3: ตั้งค่านักกีฬาและรายละเอียดก่อนเริ่ม (แสดงเมื่อเลือกเกม) -->
+            <div id="session-setup-panel" class="bg-[#0f1626] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <!-- Left: Drill Info & Live Visual Preview -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="flex items-center gap-2">
+                            <span id="setup-category-badge" class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-500/15 text-blue-400 border border-blue-500/20"></span>
+                            <span id="setup-pods-badge" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300"></span>
+                        </div>
+                        <h3 id="setup-drill-title" class="text-2xl font-bold text-white"></h3>
+                        <p id="setup-drill-desc" class="text-slate-400 text-sm leading-relaxed"></p>
+
+                        <!-- Interactive Mini Preview Box -->
+                        <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-4">
+                            <div class="flex justify-between items-center text-[11px] text-slate-500 mb-3">
+                                <span>SIMULATION PREVIEW</span>
+                                <span id="preview-pod-map" class="text-slate-400 font-medium"></span>
+                            </div>
+                            <div id="mini-preview-pods" class="flex items-center justify-center gap-3 py-3">
+                                <!-- Animated preview pods rendered by JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Athlete Form & Start CTA -->
+                    <div class="lg:col-span-7 bg-slate-900/70 border border-slate-800 rounded-xl p-6 space-y-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                                    ชื่อนักกีฬา / ผู้ทดสอบ <span class="text-rose-400">*</span>
+                                </label>
+                                <input type="text" id="input-player-name" list="player-history-list" placeholder="ระบุชื่อผู้เล่น..."
+                                       class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition">
+                                <datalist id="player-history-list"></datalist>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                                    ชนิดกีฬา / ตำแหน่ง
+                                </label>
+                                <input type="text" id="input-sport-type" placeholder="เช่น แบดมินตัน, ฟุตบอล, บาสเกตบอล"
+                                       class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition">
+                            </div>
+                        </div>
+
+                        <!-- Target Color Picker (เฉพาะโหมด Color Match) -->
+                        <div id="color-setting-box" class="hidden pt-3 border-t border-slate-800">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-purple-400 mb-2">
+                                เลือกสีเป้าหมายที่ต้องกด (Target Color)
+                            </label>
+                            <div class="flex flex-wrap gap-2.5">
+                                <button type="button" onclick="selectTargetColor('blue')" data-color="blue" class="color-opt px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold border-2 border-white shadow">สีน้ำเงิน</button>
+                                <button type="button" onclick="selectTargetColor('green')" data-color="green" class="color-opt px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold border-2 border-transparent opacity-65">สีเขียว</button>
+                                <button type="button" onclick="selectTargetColor('red')" data-color="red" class="color-opt px-3.5 py-2 rounded-xl bg-red-600 text-white text-xs font-bold border-2 border-transparent opacity-65">สีแดง</button>
+                                <button type="button" onclick="selectTargetColor('yellow')" data-color="yellow" class="color-opt px-3.5 py-2 rounded-xl bg-yellow-500 text-slate-950 text-xs font-bold border-2 border-transparent opacity-65">สีเหลือง</button>
+                                <button type="button" onclick="selectTargetColor('purple')" data-color="purple" class="color-opt px-3.5 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold border-2 border-transparent opacity-65">สีม่วง</button>
+                            </div>
+                        </div>
+
+                        <!-- Round Setting -->
+                        <div id="round-setting-box" class="flex items-center justify-between pt-3 border-t border-slate-800">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-200">จำนวนครั้งต่อเซสชัน (Target Hits)</div>
+                                <div class="text-xs text-slate-500">กำหนดจำนวนครั้งที่ต้องกดสำเร็จในรอบนี้</div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="adjustRounds(-5)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">-5</button>
+                                <input type="number" id="input-rounds" value="10" min="3" max="60"
+                                       class="w-20 text-center bg-slate-950 border border-slate-700 rounded-lg py-2 text-sm font-bold text-white">
+                                <button type="button" onclick="adjustRounds(5)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">+5</button>
+                            </div>
+                        </div>
+
+                        <button onclick="startGameFlow()" class="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base rounded-xl shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                            เริ่มเซสชันการทดสอบ
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: LIVE ARENA (หน้าเล่นเกมแบบเรียลไทม์) ==================== -->
+        <section id="view-game-play" class="hidden space-y-6">
+            <!-- Top Telemetry Bar -->
+            <div class="bg-[#0f1626] border border-slate-800 rounded-2xl p-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div>
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400">Athlete</div>
+                        <div id="live-player" class="font-bold text-white text-base"></div>
+                    </div>
+                    <div class="h-8 w-px bg-slate-800"></div>
+                    <div>
+                        <div id="live-drill-name" class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold"></div>
+                        <div class="text-xs text-slate-400" id="live-pod-usage"></div>
+                    </div>
+                </div>
+
+                <!-- Live Status Banner -->
+                <div id="live-status" class="px-5 py-2 rounded-full bg-slate-900 border border-slate-700 text-sm sm:text-base font-bold text-amber-400">
+                    เตรียมพร้อม...
+                </div>
+
+                <!-- Live Metrics & Abort -->
+                <div class="flex items-center gap-5">
+                    <div class="text-right">
+                        <div id="live-counter-label" class="text-[11px] uppercase tracking-wider text-slate-400">Progress</div>
+                        <div id="live-counter" class="text-xl font-extrabold text-white">0 / 10</div>
+                    </div>
+                    <div class="hidden sm:block text-right">
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400">Live Avg</div>
+                        <div id="live-avg-ticker" class="text-xl font-extrabold text-emerald-400">-</div>
+                    </div>
+                    <button onclick="abortGame()" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-bold transition">
+                        ยุติการทดสอบ
+                    </button>
+                </div>
+            </div>
+
+            <!-- Target Color Reminder Banner (เฉพาะ Color Match) -->
+            <div id="target-color-banner" class="hidden bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-center gap-3">
+                <span class="text-sm text-slate-300">สีเป้าหมายที่ต้องกด:</span>
+                <span id="target-color-chip" class="px-4 py-1 rounded-full font-bold text-xs shadow"></span>
+            </div>
+
+            <!-- Dynamic Pod Arena (แสดงเฉพาะจำนวนปุ่มที่เลือก 1 ถึง N) -->
+            <div class="bg-[#0b101d] border border-slate-800/80 rounded-3xl p-6 sm:p-12 flex flex-col items-center justify-center min-h-[300px]">
+                <div id="dynamic-pods-container" class="flex flex-wrap items-center justify-center gap-5 sm:gap-8 w-full">
+                    <!-- Rendered dynamically for 1..N pods -->
+                </div>
+            </div>
+
+            <!-- Real-time Split Telemetry Log -->
+            <div class="bg-[#0f1626] border border-slate-800 rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Real-Time Response Telemetry</h3>
+                    <span class="text-xs text-slate-500">Edge Millisecond Timestamp</span>
+                </div>
+                <div id="realtime-log-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-48 overflow-y-auto text-xs"></div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 3: SESSION SUMMARY RESULT ==================== -->
+        <section id="view-game-result" class="hidden">
+            <div class="bg-[#0f1626] border border-slate-800 rounded-3xl p-6 sm:p-10 max-w-4xl mx-auto shadow-2xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6 mb-6">
+                    <div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
+                            Session Completed & Saved
+                        </span>
+                        <h2 id="res-title" class="text-2xl font-bold text-white mt-2"></h2>
+                        <p id="res-subtitle" class="text-slate-400 text-sm mt-0.5"></p>
+                    </div>
+                    <div class="flex gap-2.5">
+                        <button onclick="startGameFlow()" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm rounded-xl transition">
+                            ทดสอบอีกครั้ง
+                        </button>
+                        <button onclick="showView('studio')" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm rounded-xl transition">
+                            เปลี่ยนโหมด
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI Metrics -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-slate-950/70 border border-slate-800 p-4 rounded-2xl">
+                        <div class="text-xs text-slate-400">เวลาเฉลี่ย (Average)</div>
+                        <div id="res-avg" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">-</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 p-4 rounded-2xl">
+                        <div class="text-xs text-slate-400">เร็วที่สุด (Best Peak)</div>
+                        <div id="res-best" class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1">-</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 p-4 rounded-2xl">
+                        <div class="text-xs text-slate-400">กดสำเร็จ (Valid Hits)</div>
+                        <div id="res-hits" class="text-2xl sm:text-3xl font-extrabold text-blue-400 mt-1">-</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 p-4 rounded-2xl">
+                        <div class="text-xs text-slate-400">ความผิดพลาด (Errors)</div>
+                        <div id="res-errors" class="text-2xl sm:text-3xl font-extrabold text-rose-400 mt-1">0</div>
+                    </div>
+                </div>
+
+                <!-- Fatigue Analysis Box -->
+                <div id="res-fatigue-box" class="hidden bg-indigo-500/10 border border-indigo-500/30 rounded-2xl p-4 mb-6 text-sm text-indigo-200"></div>
+
+                <!-- Split Table -->
+                <div class="bg-slate-950/60 border border-slate-800 rounded-2xl overflow-hidden mb-6">
+                    <div class="max-h-64 overflow-y-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-900 text-slate-400 text-xs uppercase sticky top-0">
+                                <tr>
+                                    <th class="py-3 px-4">ลำดับ</th>
+                                    <th class="py-3 px-4">ปุ่มไร้สาย</th>
+                                    <th class="py-3 px-4">สถานะ</th>
+                                    <th class="py-3 px-4 text-right">เวลาตอบสนอง</th>
+                                </tr>
+                            </thead>
+                            <tbody id="res-log-table" class="divide-y divide-slate-800/70"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <button onclick="showView('analytics')" class="text-sm text-slate-400 hover:text-emerald-400 font-medium transition">
+                        ดูสถิติทั้งหมดในหน้า Analytics & Logs →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 4: ANALYTICS & DATABASE ==================== -->
+        <section id="view-analytics" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-white">Analytics & Historical Database</h1>
+                    <p class="text-slate-400 text-sm">คลังข้อมูลสถิติการทดสอบทั้งหมดที่จัดเก็บถาวรในระบบ</p>
+                </div>
+                <input type="text" id="search-player" oninput="filterTable()" placeholder="ค้นหาชื่อนักกีฬา หรือโหมดฝึกซ้อม..." 
+                       class="w-full sm:w-72 bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2 text-sm text-white outline-none">
+            </div>
+
+            <!-- Summary KPIs -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-[#0f1626] border border-slate-800 p-5 rounded-2xl">
+                    <div class="text-xs font-medium text-slate-400">นักกีฬาทั้งหมด</div>
+                    <div id="stat-players" class="text-3xl font-extrabold text-blue-400 mt-1">0</div>
+                </div>
+                <div class="bg-[#0f1626] border border-slate-800 p-5 rounded-2xl">
+                    <div class="text-xs font-medium text-slate-400">เซสชันการฝึกทั้งหมด</div>
+                    <div id="stat-total" class="text-3xl font-extrabold text-white mt-1">0</div>
+                </div>
+                <div class="bg-[#0f1626] border border-slate-800 p-5 rounded-2xl">
+                    <div class="text-xs font-medium text-slate-400">ค่าเฉลี่ยรวมทุกรอบ</div>
+                    <div id="stat-avg" class="text-3xl font-extrabold text-emerald-400 mt-1">-</div>
+                </div>
+                <div class="bg-[#0f1626] border border-slate-800 p-5 rounded-2xl">
+                    <div class="text-xs font-medium text-slate-400">สถิติเร็วที่สุดตลอดกาล</div>
+                    <div id="stat-best" class="text-3xl font-extrabold text-amber-400 mt-1">-</div>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="bg-[#0f1626] border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
-                        <thead class="bg-slate-700/50 text-slate-300">
+                        <thead class="bg-slate-900/90 text-slate-400 text-xs uppercase border-b border-slate-800">
                             <tr>
-                                <th class="p-3">ID</th>
-                                <th class="p-3">ชื่อผู้เล่น</th>
-                                <th class="p-3">โหมดเกม</th>
-                                <th class="p-3">กดสำเร็จ / พลาด</th>
-                                <th class="p-3">เวลาเฉลี่ย (ms)</th>
-                                <th class="p-3">เร็วสุด (ms)</th>
-                                <th class="p-3">วันเวลาที่บันทึก</th>
-                                <th class="p-3">ข้อมูลเชิงลึก</th>
+                                <th class="py-3.5 px-4">Session</th>
+                                <th class="py-3.5 px-4">นักกีฬา</th>
+                                <th class="py-3.5 px-4">โปรแกรมฝึกซ้อม</th>
+                                <th class="py-3.5 px-4">สำเร็จ / พลาด</th>
+                                <th class="py-3.5 px-4">เฉลี่ย (Avg)</th>
+                                <th class="py-3.5 px-4">เร็วสุด (Best)</th>
+                                <th class="py-3.5 px-4">วันที่บันทึก</th>
+                                <th class="py-3.5 px-4 text-right">รายละเอียด</th>
                             </tr>
                         </thead>
-                        <tbody id="db-table-body" class="divide-y divide-slate-700">
-                            <tr><td colspan="8" class="p-4 text-center text-slate-400">กำลังโหลดข้อมูล...</td></tr>
+                        <tbody id="db-table-body" class="divide-y divide-slate-800/70">
+                            <tr><td colspan="8" class="p-8 text-center text-slate-500">กำลังโหลดข้อมูล...</td></tr>
                         </tbody>
                     </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- ==================== 2. หน้าเลือกเกม ==================== -->
-        <section id="view-game-select" class="hidden">
-            <h1 class="text-2xl font-bold mb-2">🎮 เลือกโหมดการทดสอบ</h1>
-            <p class="text-slate-400 mb-6">เลือกเกมที่ต้องการทดสอบสมรรถภาพการตอบสนอง</p>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <div onclick="openGameIntro('simple')" class="cursor-pointer bg-slate-800 hover:bg-slate-700/80 border border-slate-700 hover:border-emerald-500 rounded-2xl p-6 transition">
-                    <div class="flex justify-between items-start mb-3">
-                        <span class="px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-xs font-bold">เกมที่ 1 • ไฟ 1 ดวง</span>
-                        <span class="text-2xl">🎯</span>
-                    </div>
-                    <h2 class="text-xl font-bold text-white mb-2">Simple Reaction Time</h2>
-                    <p class="text-slate-400 text-sm">ทดสอบปฏิกิริยาพื้นฐาน ไฟจะติดเฉพาะดวงตรงกลาง (ดวงที่ 3) วัดความเร็วระบบประสาทโดยไม่ต้องเลือกตำแหน่ง</p>
-                </div>
-
-                <div onclick="openGameIntro('choice')" class="cursor-pointer bg-slate-800 hover:bg-slate-700/80 border border-slate-700 hover:border-emerald-500 rounded-2xl p-6 transition">
-                    <div class="flex justify-between items-start mb-3">
-                        <span class="px-3 py-1 bg-emerald-500/20 text-emerald-400 rounded-full text-xs font-bold">เกมที่ 2 • ไฟ 5 ดวง</span>
-                        <span class="text-2xl">⚡</span>
-                    </div>
-                    <h2 class="text-xl font-bold text-white mb-2">Choice Reaction Time</h2>
-                    <p class="text-slate-400 text-sm">สุ่มไฟติด 1 ใน 5 ดวงแบบไม่ซ้ำตำแหน่ง วัดความเร็วในการมองเห็น การตัดสินใจ และการเคลื่อนไหวตอบสนอง</p>
-                </div>
-
-                <div onclick="openGameIntro('gonogo')" class="cursor-pointer bg-slate-800 hover:bg-slate-700/80 border border-slate-700 hover:border-emerald-500 rounded-2xl p-6 transition">
-                    <div class="flex justify-between items-start mb-3">
-                        <span class="px-3 py-1 bg-amber-500/20 text-amber-400 rounded-full text-xs font-bold">เกมที่ 3 • ไฟ 5 ดวง (2 สี)</span>
-                        <span class="text-2xl">🚦</span>
-                    </div>
-                    <h2 class="text-xl font-bold text-white mb-2">Go / No-Go (แยกแยะสี)</h2>
-                    <p class="text-slate-400 text-sm">ไฟสีเขียวให้รีบกด ไฟสีแดงห้ามกดเด็ดขาด! วัดการควบคุมสติและความแม่นยำในการตัดสินใจภายใต้ความกดดัน</p>
-                </div>
-
-                <div onclick="openGameIntro('blitz')" class="cursor-pointer bg-slate-800 hover:bg-slate-700/80 border border-slate-700 hover:border-emerald-500 rounded-2xl p-6 transition">
-                    <div class="flex justify-between items-start mb-3">
-                        <span class="px-3 py-1 bg-rose-500/20 text-rose-400 rounded-full text-xs font-bold">เกมที่ 4 • ไฟ 5 ดวง (30 วิ)</span>
-                        <span class="text-2xl">🔥</span>
-                    </div>
-                    <h2 class="text-xl font-bold text-white mb-2">Speed Blitz & Fatigue</h2>
-                    <p class="text-slate-400 text-sm">กดไฟต่อเนื่องภายใน 30 วินาทีให้ได้มากที่สุด เพื่อวัดความอึดของระบบประสาทและวิเคราะห์ดัชนีความเหนื่อยล้า</p>
-                </div>
-
-                <div onclick="openGameIntro('colormatch')" class="cursor-pointer bg-slate-800 hover:bg-slate-700/80 border border-slate-700 hover:border-purple-500 rounded-2xl p-6 transition">
-                    <div class="flex justify-between items-start mb-3">
-                        <span class="px-3 py-1 bg-purple-500/20 text-purple-400 rounded-full text-xs font-bold">เกมที่ 5 • ไฟ 5 ดวง (หลากสี)</span>
-                        <span class="text-2xl">🎨</span>
-                    </div>
-                    <h2 class="text-xl font-bold text-white mb-2">Color Match (กำหนดสีเป้าหมาย)</h2>
-                    <p class="text-slate-400 text-sm">กำหนดสีที่ต้องการให้กด ปุ่มทั้ง 5 จะสุ่มขึ้นหลายสีพร้อมกัน ต้องแยกแยะและรีบกดเฉพาะปุ่มที่เป็นสีเป้าหมายเท่านั้น</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- ==================== 3. หน้าอธิบายวิธีเล่น + กรอกชื่อผู้เล่น ==================== -->
-        <section id="view-game-intro" class="hidden">
-            <button onclick="showView('game-select')" class="mb-4 text-slate-400 hover:text-white text-sm">← กลับไปหน้าเลือกเกม</button>
-
-            <div class="bg-slate-800 rounded-2xl border border-slate-700 p-8 max-w-3xl mx-auto text-center">
-                <span id="intro-light-badge" class="px-3 py-1 bg-emerald-500/20 text-emerald-400 rounded-full text-sm font-semibold"></span>
-                <h1 id="intro-title" class="text-3xl font-bold mt-4 mb-2"></h1>
-                <p id="intro-desc" class="text-slate-300 mb-6"></p>
-
-                <div class="bg-slate-900 rounded-xl p-4 mb-6 border border-slate-700 flex flex-col items-center">
-                    <div class="text-xs text-slate-400 mb-2">ตัวอย่างวิธีการเล่น (GIF Animation)</div>
-                    <img id="intro-gif" src="" alt="ตัวอย่างวิธีเล่น" class="max-h-56 rounded-lg shadow-lg">
-                    <div id="gif-fallback" class="hidden py-6 px-6 text-slate-400 border-2 border-dashed border-slate-600 rounded-lg w-full">
-                        <p class="text-sm">วางไฟล์ภาพเคลื่อนไหวไว้ที่ <code id="gif-path-hint" class="text-emerald-400"></code></p>
-                    </div>
-                </div>
-
-                <div class="bg-slate-900/70 p-5 rounded-xl border border-slate-700 text-left mb-6 space-y-4">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-emerald-400 mb-1">ชื่อผู้เล่น (จำเป็นต้องกรอก) *</label>
-                            <input type="text" id="input-player-name" list="player-history-list" placeholder="พิมพ์ชื่อผู้เล่น เช่น สมชาย"
-                                   class="w-full bg-slate-800 border border-slate-600 focus:border-emerald-500 rounded-lg p-2.5 text-white outline-none">
-                            <datalist id="player-history-list"></datalist>
-                            <p class="text-xs text-slate-400 mt-1">หากพิมพ์ชื่อเดิม ระบบจะรวมสถิติเข้าประวัติเดิมให้ทันที</p>
-                        </div>
-                        <div>
-                            <label class="block text-sm text-slate-400 mb-1">ประเภทกีฬา (ไม่บังคับ)</label>
-                            <input type="text" id="input-sport-type" placeholder="เช่น แบดมินตัน, ฟุตบอล"
-                                   class="w-full bg-slate-800 border border-slate-600 rounded-lg p-2.5 text-white outline-none">
-                        </div>
-                    </div>
-
-                    <div id="color-setting-box" class="hidden pt-2 border-t border-slate-700">
-                        <label class="block text-sm font-medium text-purple-400 mb-2">🎨 กำหนดสีเป้าหมายที่ต้องกด:</label>
-                        <div class="flex flex-wrap gap-3" id="color-picker-buttons">
-                            <button type="button" onclick="selectTargetColor('blue')" data-color="blue" class="color-opt px-4 py-2 rounded-lg bg-blue-600 text-white font-bold border-2 border-white">สีน้ำเงิน</button>
-                            <button type="button" onclick="selectTargetColor('green')" data-color="green" class="color-opt px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold border-2 border-transparent opacity-70">สีเขียว</button>
-                            <button type="button" onclick="selectTargetColor('red')" data-color="red" class="color-opt px-4 py-2 rounded-lg bg-red-600 text-white font-bold border-2 border-transparent opacity-70">สีแดง</button>
-                            <button type="button" onclick="selectTargetColor('yellow')" data-color="yellow" class="color-opt px-4 py-2 rounded-lg bg-yellow-500 text-slate-900 font-bold border-2 border-transparent opacity-70">สีเหลือง</button>
-                            <button type="button" onclick="selectTargetColor('purple')" data-color="purple" class="color-opt px-4 py-2 rounded-lg bg-purple-600 text-white font-bold border-2 border-transparent opacity-70">สีม่วง</button>
-                        </div>
-                    </div>
-
-                    <div id="round-setting-box">
-                        <label class="block text-sm text-slate-400 mb-1">จำนวนครั้งที่ต้องกด (รอบ)</label>
-                        <input type="number" id="input-rounds" value="10" min="3" max="50"
-                               class="w-full md:w-48 bg-slate-800 border border-slate-600 rounded-lg p-2.5 text-white">
-                    </div>
-                </div>
-
-                <button onclick="startGameFlow()" class="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xl font-bold rounded-xl shadow-lg transition">
-                    ▶ เริ่มเกม (ไฟกระพริบแดง 4 ครั้ง → เขียวเริ่ม!)
-                </button>
-            </div>
-        </section>
-
-        <!-- ==================== 4. หน้าเล่นเกมแบบเรียลไทม์ ==================== -->
-        <section id="view-game-play" class="hidden">
-            <div class="flex flex-wrap justify-between items-center bg-slate-800 p-4 rounded-xl border border-slate-700 mb-6 gap-4">
-                <div>
-                    <span class="text-slate-400 text-sm">ผู้เล่น:</span>
-                    <span id="live-player" class="font-bold text-emerald-400 ml-1"></span>
-                    <span class="mx-2 text-slate-600">|</span>
-                    <span id="live-counter-label" class="text-slate-400 text-sm">รอบที่:</span>
-                    <span id="live-counter" class="text-2xl font-bold text-white ml-1">0</span>
-                </div>
-                <div id="live-status" class="text-lg font-bold text-amber-400">เตรียมตัว...</div>
-                <button onclick="abortGame()" class="px-3 py-1.5 bg-red-600/80 hover:bg-red-600 rounded-lg text-sm">ยกเลิกเกม</button>
-            </div>
-
-            <div id="target-color-banner" class="hidden mb-6 p-3 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center gap-3">
-                <span class="text-slate-300 font-medium">สีเป้าหมายที่ต้องกด:</span>
-                <span id="target-color-chip" class="px-4 py-1 rounded-full font-bold text-sm shadow"></span>
-            </div>
-
-            <div id="arena-area">
-                <div class="grid grid-cols-5 gap-4 mb-8">
-                    <button id="light-1" onclick="hitLight(1)" class="light-bulb h-32 md:h-40 rounded-2xl bg-slate-800 border-4 border-slate-600 flex flex-col items-center justify-center cursor-pointer">
-                        <span class="text-3xl font-black">1</span>
-                        <span class="text-xs opacity-75 mt-1">ปุ่มไร้สาย 1</span>
-                    </button>
-                    <button id="light-2" onclick="hitLight(2)" class="light-bulb h-32 md:h-40 rounded-2xl bg-slate-800 border-4 border-slate-600 flex flex-col items-center justify-center cursor-pointer">
-                        <span class="text-3xl font-black">2</span>
-                        <span class="text-xs opacity-75 mt-1">ปุ่มไร้สาย 2</span>
-                    </button>
-                    <button id="light-3" onclick="hitLight(3)" class="light-bulb h-32 md:h-40 rounded-2xl bg-slate-800 border-4 border-slate-600 flex flex-col items-center justify-center cursor-pointer">
-                        <span class="text-3xl font-black">3</span>
-                        <span class="text-xs opacity-75 mt-1">ปุ่มไร้สาย 3</span>
-                    </button>
-                    <button id="light-4" onclick="hitLight(4)" class="light-bulb h-32 md:h-40 rounded-2xl bg-slate-800 border-4 border-slate-600 flex flex-col items-center justify-center cursor-pointer">
-                        <span class="text-3xl font-black">4</span>
-                        <span class="text-xs opacity-75 mt-1">ปุ่มไร้สาย 4</span>
-                    </button>
-                    <button id="light-5" onclick="hitLight(5)" class="light-bulb h-32 md:h-40 rounded-2xl bg-slate-800 border-4 border-slate-600 flex flex-col items-center justify-center cursor-pointer">
-                        <span class="text-3xl font-black">5</span>
-                        <span class="text-xs opacity-75 mt-1">ปุ่มไร้สาย 5</span>
-                    </button>
-                </div>
-
-                <div class="bg-slate-800 rounded-xl border border-slate-700 p-4">
-                    <h3 class="font-bold text-emerald-400 mb-3">📡 ข้อมูลการกดปุ่มแบบเรียลไทม์ (Real-time Logs)</h3>
-                    <div id="realtime-log-list" class="space-y-2 max-h-56 overflow-y-auto text-sm"></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ==================== 5. หน้าสรุปผลทดสอบ ==================== -->
-        <section id="view-game-result" class="hidden">
-            <div class="bg-slate-800 rounded-2xl border border-slate-700 p-8 max-w-3xl mx-auto">
-                <div class="text-center mb-6">
-                    <div class="text-emerald-400 font-bold text-lg">🎉 จบการทดสอบเรียบร้อยแล้ว</div>
-                    <h2 id="res-title" class="text-2xl font-bold mt-1">สรุปผลการวัดเวลาตอบสนอง</h2>
-                    <p class="text-slate-400 text-sm mt-1">ข้อมูลถูกบันทึกลงฐานข้อมูล SQLite3 ถาวรเรียบร้อยแล้ว</p>
-                </div>
-
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 text-center">
-                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-700">
-                        <div class="text-slate-400 text-xs">เวลาเฉลี่ย (Avg)</div>
-                        <div id="res-avg" class="text-2xl font-bold text-emerald-400 mt-1">-</div>
-                    </div>
-                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-700">
-                        <div class="text-slate-400 text-xs">เร็วที่สุด (Best)</div>
-                        <div id="res-best" class="text-2xl font-bold text-amber-400 mt-1">-</div>
-                    </div>
-                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-700">
-                        <div class="text-slate-400 text-xs">กดสำเร็จ (Hits)</div>
-                        <div id="res-hits" class="text-2xl font-bold text-blue-400 mt-1">-</div>
-                    </div>
-                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-700">
-                        <div class="text-slate-400 text-xs">กดพลาด (Errors)</div>
-                        <div id="res-errors" class="text-2xl font-bold text-rose-400 mt-1">0</div>
-                    </div>
-                </div>
-
-                <div id="res-fatigue-box" class="hidden bg-indigo-950/60 border border-indigo-500/40 rounded-xl p-4 mb-6 text-sm text-indigo-200"></div>
-
-                <div class="bg-slate-900 rounded-xl p-4 mb-6 max-h-60 overflow-y-auto">
-                    <table class="w-full text-sm text-left">
-                        <thead class="text-slate-400 border-b border-slate-700">
-                            <tr>
-                                <th class="py-2">ครั้งที่</th>
-                                <th class="py-2">กล่องไฟ</th>
-                                <th class="py-2">สถานะ</th>
-                                <th class="py-2">เวลาตอบสนอง</th>
-                            </tr>
-                        </thead>
-                        <tbody id="res-log-table" class="divide-y divide-slate-800"></tbody>
-                    </table>
-                </div>
-
-                <div class="flex gap-4">
-                    <button onclick="openGameIntro(currentGameKey)" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-bold">🔄 เล่นโหมดนี้อีกครั้ง</button>
-                    <button onclick="showView('game-select')" class="flex-1 py-3 bg-blue-600 hover:bg-blue-500 rounded-xl font-bold">🎮 เปลี่ยนเกม</button>
-                    <button onclick="showView('dashboard')" class="flex-1 py-3 bg-slate-700 hover:bg-slate-600 rounded-xl font-bold">📊 หน้าแดชบอร์ด</button>
                 </div>
             </div>
         </section>
@@ -346,75 +435,183 @@
     </main>
 
     <!-- Modal ดู Logs เชิงลึก -->
-    <div id="log-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-lg w-full p-6">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-bold text-emerald-400">รายละเอียดการกด (Response Logs)</h3>
-                <button onclick="document.getElementById('log-modal').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
+    <div id="log-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-[#0f1626] border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
+                <h3 class="text-base font-bold text-white">บันทึกเวลาตอบสนองรายครั้ง (Split Logs)</h3>
+                <button onclick="document.getElementById('log-modal').classList.add('hidden')" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white">✕</button>
             </div>
-            <div id="modal-log-content" class="max-h-72 overflow-y-auto text-sm space-y-2"></div>
+            <div id="modal-log-content" class="max-h-80 overflow-y-auto text-sm space-y-2 pr-1"></div>
         </div>
     </div>
 
     <script>
-        const ALL_COLOR_CLASSES = ['light-green', 'light-red', 'light-blue', 'light-yellow', 'light-purple', 'light-hit'];
+        const ALL_COLOR_CLASSES = ['pod-green', 'pod-red', 'pod-blue', 'pod-yellow', 'pod-purple', 'pod-hit'];
         const COLOR_INFO = {
-            blue:   { label: 'สีน้ำเงิน', css: 'light-blue',   badge: 'bg-blue-600 text-white' },
-            green:  { label: 'สีเขียว',  css: 'light-green',  badge: 'bg-emerald-600 text-white' },
-            red:    { label: 'สีแดง',    css: 'light-red',    badge: 'bg-red-600 text-white' },
-            yellow: { label: 'สีเหลือง', css: 'light-yellow', badge: 'bg-yellow-500 text-slate-900' },
-            purple: { label: 'สีม่วง',   css: 'light-purple', badge: 'bg-purple-600 text-white' }
+            blue:   { label: 'สีน้ำเงิน', css: 'pod-blue',   badge: 'bg-blue-600 text-white' },
+            green:  { label: 'สีเขียว',  css: 'pod-green',  badge: 'bg-emerald-600 text-white' },
+            red:    { label: 'สีแดง',    css: 'pod-red',    badge: 'bg-red-600 text-white' },
+            yellow: { label: 'สีเหลือง', css: 'pod-yellow', badge: 'bg-yellow-500 text-slate-950' },
+            purple: { label: 'สีม่วง',   css: 'pod-purple', badge: 'bg-purple-600 text-white' }
         };
 
-        const GAMES = {
-            simple: {
-                name: 'Game 1: Simple Reaction',
-                lights: 1,
-                badge: '💡 ใช้กล่องไฟจำนวน 1 ดวง (ดวงที่ 3 ตรงกลาง)',
-                desc: 'เมื่อเริ่มเกม ไฟดวงตรงกลางจะสุ่มสว่างเป็นสีเขียว ให้รีบกดให้เร็วที่สุดเพื่อวัดความไวพื้นฐานของระบบประสาท',
-                gif: '/static/game1.gif',
-                hasRounds: true
-            },
-            choice: {
-                name: 'Game 2: Choice Reaction (5 Lights)',
-                lights: 5,
-                badge: '💡 ใช้กล่องไฟจำนวน 5 ดวง (สุ่มตำแหน่ง)',
-                desc: 'ไฟทั้ง 5 ดวงจะสุ่มสว่างขึ้นทีละดวง ให้รีบกดปุ่มที่ไฟสว่างให้เร็วที่สุด ระบบจะบันทึกเวลาตอบสนองทุกครั้งแบบเรียลไทม์',
-                gif: '/static/game2.gif',
-                hasRounds: true
-            },
-            gonogo: {
-                name: 'Game 3: Go / No-Go (แยกแยะสี)',
-                lights: 5,
-                badge: '🚦 ใช้กล่องไฟจำนวน 5 ดวง (สีเขียว = กด | สีแดง = ห้ามกด)',
-                desc: 'หากไฟขึ้นสีเขียวให้รีบกดทันที แต่หากไฟขึ้นสีแดงห้ามกดเด็ดขาด (รอ 1.5 วินาทีไฟจะดับเอง) หากกดสีแดงจะนับเป็นกดพลาด',
-                gif: '/static/game3.gif',
-                hasRounds: true
-            },
-            blitz: {
-                name: 'Game 4: Speed Blitz (30s)',
-                lights: 5,
-                badge: '🔥 ใช้กล่องไฟจำนวน 5 ดวง (จับเวลา 30 วินาที)',
-                desc: 'กดไฟสีเขียวให้ได้จำนวนครั้งมากที่สุดภายใน 30 วินาที ไฟดวงถัดไปจะติดทันทีเมื่อกดโดน พร้อมวิเคราะห์ความเหนื่อยล้าท้ายเกม',
-                gif: '/static/game4.gif',
-                hasRounds: false
-            },
-            colormatch: {
-                name: 'Game 5: Color Match',
-                lights: 5,
-                badge: '🎨 ใช้กล่องไฟจำนวน 5 ดวง (สุ่มขึ้นหลายสีพร้อมกัน)',
-                desc: 'ไฟทั้ง 5 ดวงจะสว่างขึ้นพร้อมกันเป็นสีที่ต่างกัน ให้มองหาและรีบกดเฉพาะปุ่มที่เป็น "สีเป้าหมาย" ที่กำหนดไว้เท่านั้น',
-                gif: '/static/game5.gif',
-                hasRounds: true
-            }
+        // โปรแกรมฝึกซ้อมทั้งหมด 15 เกม (จำนวน 1 ถึง 5 ปุ่ม อย่างละ 3 เกม)
+        const DRILL_CATALOG = {
+            1: [
+                {
+                    id: '1_pure',
+                    name: 'Pure Reflex (Simple RT)',
+                    tag: 'Neural Speed',
+                    type: 'choice',
+                    hasRounds: true,
+                    defaultRounds: 10,
+                    desc: 'ทดสอบความไวพื้นฐานของระบบประสาทส่วนกลาง ปุ่มที่ 1 จะสว่างเป็นสีเขียวในจังหวะสุ่ม ให้รีบกดทันทีที่เห็นแสงไฟ'
+                },
+                {
+                    id: '1_guard',
+                    name: 'Fake-Out Guard (Go / No-Go)',
+                    tag: 'Impulse Control',
+                    type: 'gonogo',
+                    hasRounds: true,
+                    defaultRounds: 10,
+                    desc: 'ฝึกการยับยั้งชั่งใจต่อจังหวะหลอก หากขึ้นไฟสีเขียวให้รีบกดทันที แต่หากขึ้นไฟสีแดงห้ามกดเด็ดขาด (รอ 1.3 วินาทีไฟจะดับเอง)'
+                },
+                {
+                    id: '1_rapid',
+                    name: '15s Rapid Tap (Endurance)',
+                    tag: 'Fatigue Index',
+                    type: 'blitz',
+                    duration: 15,
+                    hasRounds: false,
+                    desc: 'กดปุ่มที่ 1 ต่อเนื่องให้ได้จำนวนครั้งมากที่สุดภายใน 15 วินาที พร้อมวิเคราะห์ความล้าของกล้ามเนื้อช่วงต้นเกมเทียบกับท้ายเกม'
+                }
+            ],
+            2: [
+                {
+                    id: '2_lateral',
+                    name: 'Lateral Split (2-Choice RT)',
+                    tag: 'Side-Step Agility',
+                    type: 'choice',
+                    hasRounds: true,
+                    defaultRounds: 12,
+                    desc: 'สุ่มเปิดไฟสีเขียวระหว่างปุ่มที่ 1 (ซ้าย) และปุ่มที่ 2 (ขวา) ฝึกการออกตัวด้านข้างและการตัดสินใจสองทิศทาง'
+                },
+                {
+                    id: '2_shuttle',
+                    name: 'Alternating Shuttle (1 ↔ 2)',
+                    tag: 'Rhythm & Transition',
+                    type: 'alternate',
+                    hasRounds: true,
+                    defaultRounds: 14,
+                    desc: 'ไฟจะติดสลับไปมาระหว่างปุ่ม 1 และปุ่ม 2 อย่างรวดเร็ว วัดความเร็วในการเคลื่อนที่เปลี่ยนถ่ายน้ำหนักซ้าย-ขวาต่อเนื่อง'
+                },
+                {
+                    id: '2_duel',
+                    name: 'Color Duel (2-Pod Match)',
+                    tag: 'Visual Filtering',
+                    type: 'colormatch',
+                    hasRounds: true,
+                    defaultRounds: 10,
+                    desc: 'ทั้ง 2 ปุ่มจะสว่างขึ้นพร้อมกันด้วยสีที่ต่างกัน ต้องแยกแยะและเลือกกดเฉพาะปุ่มที่เป็นสีเป้าหมายที่กำหนดไว้เท่านั้น'
+                }
+            ],
+            3: [
+                {
+                    id: '3_triangle',
+                    name: 'Triangle Blitz (3-Choice RT)',
+                    tag: '3-Point Vision',
+                    type: 'choice',
+                    hasRounds: true,
+                    defaultRounds: 12,
+                    desc: 'สุ่มเปิดไฟสีเขียวทีละ 1 ดวงจากปุ่ม 1, 2 และ 3 เหมาะสำหรับฝึกการเคลื่อนที่รูปสามเหลี่ยมในกีฬาแบดมินตันและเทนนิส'
+                },
+                {
+                    id: '3_basewing',
+                    name: 'Base & Wing (Center Return)',
+                    tag: 'Court Recovery',
+                    type: 'basewing',
+                    hasRounds: true,
+                    defaultRounds: 12,
+                    desc: 'จำลองการคุมโซนกลางสนาม โดยบังคับกดปุ่มกลาง (ปุ่ม 2) สลับกับการสุ่มออกปีกซ้าย (ปุ่ม 1) หรือปีกขวา (ปุ่ม 3)'
+                },
+                {
+                    id: '3_trio_nogo',
+                    name: 'Traffic Light Trio (Go / No-Go)',
+                    tag: 'Cognitive Control',
+                    type: 'gonogo',
+                    hasRounds: true,
+                    defaultRounds: 12,
+                    desc: 'สุ่มเปิดไฟ 1 ใน 3 ปุ่มเป็นสีเขียว (ต้องรีบกด) หรือสีแดง (ห้ามกด) ฝึกการตัดสินใจภายใต้สถานการณ์กดดัน'
+                }
+            ],
+            4: [
+                {
+                    id: '4_quad',
+                    name: 'Quad Core (4-Choice RT)',
+                    tag: 'Multi-Directional',
+                    type: 'choice',
+                    hasRounds: true,
+                    defaultRounds: 15,
+                    desc: 'สุ่มเปิดไฟสีเขียว across ปุ่มหมายเลข 1 ถึง 4 วัดความไวในการมองเห็นรอบตัวและการตอบสนอง 4 ทิศทาง'
+                },
+                {
+                    id: '4_chroma',
+                    name: 'Chroma Quad (4-Color Match)',
+                    tag: 'Selective Attention',
+                    type: 'colormatch',
+                    hasRounds: true,
+                    defaultRounds: 10,
+                    desc: 'เปิดไฟทั้ง 4 ปุ่มพร้อมกันด้วย 4 สีที่แตกต่างกัน ผู้ทดสอบต้องสแกนสายตาและกดเฉพาะปุ่มที่มีสีตรงกับเป้าหมาย'
+                },
+                {
+                    id: '4_sprint',
+                    name: '4-Corner Sprint (30s Blitz)',
+                    tag: 'Stamina & Fatigue',
+                    type: 'blitz',
+                    duration: 30,
+                    hasRounds: false,
+                    desc: 'ทดสอบความเร็วต่อเนื่อง 30 วินาทีเต็มบนปุ่ม 1 ถึง 4 พร้อมคำนวณดัชนีความเหนื่อยล้า (Fatigue Analysis) ท้ายเกม'
+                }
+            ],
+            5: [
+                {
+                    id: '5_arena',
+                    name: 'Full Arena (5-Choice RT)',
+                    tag: 'Full-Field Agility',
+                    type: 'choice',
+                    hasRounds: true,
+                    defaultRounds: 15,
+                    desc: 'สุ่มเปิดไฟสีเขียวทีละดวงจากปุ่มไร้สายครบทั้ง 5 จุด วัดความคล่องแคล่วว่องไวและการตอบสนองเต็มรูปแบบ'
+                },
+                {
+                    id: '5_matrix',
+                    name: 'Pro Color Matrix (5 Colors)',
+                    tag: 'Elite Processing',
+                    type: 'colormatch',
+                    hasRounds: true,
+                    defaultRounds: 12,
+                    desc: 'เปิดไฟพร้อมกันทั้ง 5 ปุ่มครบทั้ง 5 สี (น้ำเงิน เขียว แดง เหลือง ม่วง) ทดสอบความแม่นยำในการแยกแยะสีขั้นสูง'
+                },
+                {
+                    id: '5_combine',
+                    name: 'Pro Combine 30s (Speed Blitz)',
+                    tag: 'Peak Endurance',
+                    type: 'blitz',
+                    duration: 30,
+                    hasRounds: false,
+                    desc: 'บททดสอบมาตรฐาน 30 วินาทีเต็มบนปุ่มไร้สายทั้ง 5 จุด วัดจำนวนครั้งสูงสุด ความเร็วเฉลี่ย และอัตราความล้าของระบบประสาท'
+                }
+            ]
         };
 
+        let selectedPodCount = 5;
+        let selectedDrill = DRILL_CATALOG[5][0];
         let allSessionsCache = [];
-        let currentGameKey = 'choice';
         let currentPlayerName = '';
         let currentSportType = 'ทั่วไป';
         let targetColorKey = 'blue';
 
+        // ตัวแปรควบคุมขณะเล่น
         let gameActive = false;
         let isStarting = false;
         let totalRounds = 10;
@@ -423,6 +620,7 @@
         let activeLight = null;
         let activeColor = 'green';
         let lastLight = null;
+        let stepParity = 0;
         let lightOnTimestamp = 0;
         let sessionLogs = [];
         let blinkTimeouts = [];
@@ -430,12 +628,12 @@
         let noGoTimeout = null;
         let blitzTimer = null;
         let blitzSecondsLeft = 30;
+        let previewInterval = null;
 
         // ตัวแปรสำหรับซิงก์กับบอร์ด ESP8266
         let roundToken = 0;
         let lastProcessedHitId = 0;
 
-        // สั่งเปลี่ยนสีไฟและสถานะ in_game ไปยังเซิร์ฟเวอร์ (ESP8266 จะดึงไปแสดงพร้อมกัน)
         async function syncHardwareLights(lightMap, tokenValue, inGame = null) {
             try {
                 const payload = { lights: lightMap, round_token: tokenValue };
@@ -457,10 +655,14 @@
                 for (let i = 1; i <= 5; i++) {
                     const badge = document.getElementById(`esp-badge-${i}`);
                     if (!badge) continue;
-                    if (data.online[String(i)]) {
-                        badge.className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/40';
+                    const isOnline = data.online[String(i)];
+                    const isNeeded = i <= selectedPodCount;
+                    if (isOnline) {
+                        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/20 text-blue-400 border border-blue-500/40 transition';
+                    } else if (isNeeded) {
+                        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 transition';
                     } else {
-                        badge.className = 'px-2 py-0.5 rounded bg-slate-700 text-slate-400';
+                        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-900 text-slate-600 transition';
                     }
                 }
 
@@ -474,11 +676,175 @@
         }, 80);
 
         function showView(viewName) {
-            ['dashboard', 'game-select', 'game-intro', 'game-play', 'game-result'].forEach(v => {
+            ['studio', 'game-play', 'game-result', 'analytics'].forEach(v => {
                 document.getElementById('view-' + v).classList.add('hidden');
             });
             document.getElementById('view-' + viewName).classList.remove('hidden');
-            if (viewName === 'dashboard') loadDashboard();
+
+            // อัปเดตแถบเมนู
+            const navStudio = document.getElementById('nav-studio');
+            const navAnalytics = document.getElementById('nav-analytics');
+            if (viewName === 'analytics') {
+                navAnalytics.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-emerald-500 text-slate-950 shadow';
+                navStudio.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white';
+                loadDashboard();
+            } else {
+                navStudio.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-emerald-500 text-slate-950 shadow';
+                navAnalytics.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white';
+            }
+        }
+
+        // Render Step 1: ตัวเลือกจำนวนปุ่ม 1 - 5
+        function renderPodCountSelector() {
+            const container = document.getElementById('pod-count-selector');
+            container.innerHTML = [1, 2, 3, 4, 5].map(count => {
+                const active = count === selectedPodCount;
+                const dots = Array.from({ length: count }, (_, idx) =>
+                    `<span class="w-2.5 h-2.5 rounded-full ${active ? 'bg-emerald-400 shadow-sm shadow-emerald-400' : 'bg-slate-600'}"></span>`
+                ).join('');
+
+                return `
+                    <button type="button" onclick="selectPodCount(${count})"
+                            class="p-4 rounded-2xl border text-left transition flex flex-col justify-between gap-3 ${
+                                active
+                                    ? 'bg-emerald-500/10 border-emerald-500 shadow-lg shadow-emerald-500/10'
+                                    : 'bg-[#0f1626] border-slate-800 hover:border-slate-700'
+                            }">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="text-xl font-extrabold ${active ? 'text-white' : 'text-slate-300'}">${count} ปุ่ม</span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${active ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'}">
+                                ${count === 1 ? 'Pod 1' : `Pods 1–${count}`}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-1.5">${dots}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectPodCount(count) {
+            selectedPodCount = count;
+            document.getElementById('selected-pod-label').innerText = `${count} ปุ่ม`;
+            document.getElementById('pod-hardware-hint').innerText = count === 1
+                ? 'ใช้ปุ่มไร้สายหมายเลข 1'
+                : `ใช้ปุ่มไร้สายหมายเลข 1 ถึง ${count}`;
+
+            renderPodCountSelector();
+            renderDrillCards();
+            selectDrill(DRILL_CATALOG[count][0].id);
+        }
+
+        // Render Step 2: การ์ดเกม 3 เกมตามจำนวนปุ่มที่เลือก
+        function renderDrillCards() {
+            const drills = DRILL_CATALOG[selectedPodCount];
+            const grid = document.getElementById('drill-cards-grid');
+            grid.innerHTML = drills.map((drill, idx) => {
+                const isSelected = selectedDrill && selectedDrill.id === drill.id;
+                return `
+                    <div onclick="selectDrill('${drill.id}')"
+                         class="cursor-pointer rounded-2xl p-5 border transition flex flex-col justify-between gap-4 ${
+                             isSelected
+                                 ? 'bg-[#121c30] border-emerald-500 ring-1 ring-emerald-500/40 shadow-lg'
+                                 : 'bg-[#0f1626] border-slate-800 hover:border-slate-700'
+                         }">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md ${
+                                    isSelected ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'
+                                }">${drill.tag}</span>
+                                <span class="text-xs font-semibold text-slate-500">Drill 0${idx + 1}</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-1.5">${drill.name}</h3>
+                            <p class="text-slate-400 text-xs leading-relaxed">${drill.desc}</p>
+                        </div>
+                        <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                            <span class="text-slate-400">${drill.hasRounds ? `เป้าหมาย ${drill.defaultRounds} ครั้ง` : `จับเวลา ${drill.duration} วินาที`}</span>
+                            <span class="font-bold ${isSelected ? 'text-emerald-400' : 'text-slate-500'}">
+                                ${isSelected ? '● กำลังเลือก' : 'เลือกโปรแกรม →'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectDrill(drillId) {
+            const drill = DRILL_CATALOG[selectedPodCount].find(d => d.id === drillId) || DRILL_CATALOG[selectedPodCount][0];
+            selectedDrill = drill;
+            renderDrillCards();
+
+            document.getElementById('setup-category-badge').innerText = drill.tag;
+            document.getElementById('setup-pods-badge').innerText = selectedPodCount === 1 ? 'ใช้ปุ่ม 1' : `ใช้ปุ่ม 1 ถึง ${selectedPodCount}`;
+            document.getElementById('setup-drill-title').innerText = drill.name;
+            document.getElementById('setup-drill-desc').innerText = drill.desc;
+            document.getElementById('preview-pod-map').innerText = selectedPodCount === 1 ? 'Active Node: #1' : `Active Nodes: #1 – #${selectedPodCount}`;
+
+            document.getElementById('color-setting-box').classList.toggle('hidden', drill.type !== 'colormatch');
+            document.getElementById('round-setting-box').classList.toggle('hidden', !drill.hasRounds);
+            if (drill.hasRounds) {
+                document.getElementById('input-rounds').value = drill.defaultRounds;
+            }
+
+            startMiniPreview();
+        }
+
+        // จำลองไฟตัวอย่างในกล่อง Simulation Preview ให้เห็นภาพการทำงานของโหมดที่เลือกทันที
+        function startMiniPreview() {
+            clearInterval(previewInterval);
+            const container = document.getElementById('mini-preview-pods');
+            container.innerHTML = Array.from({ length: selectedPodCount }, (_, i) => `
+                <div id="prev-pod-${i + 1}" class="w-11 h-11 rounded-full bg-slate-900 border-2 border-slate-700 flex items-center justify-center text-xs font-bold text-slate-400 transition-all duration-150">
+                    ${i + 1}
+                </div>
+            `).join('');
+
+            let tick = 0;
+            const runStep = () => {
+                tick++;
+                for (let i = 1; i <= selectedPodCount; i++) {
+                    const el = document.getElementById(`prev-pod-${i}`);
+                    if (el) el.className = 'w-11 h-11 rounded-full bg-slate-900 border-2 border-slate-700 flex items-center justify-center text-xs font-bold text-slate-400 transition-all duration-150';
+                }
+
+                if (selectedDrill.type === 'colormatch') {
+                    const colors = ['bg-blue-500 border-blue-200 text-white shadow-lg shadow-blue-500/50',
+                                    'bg-emerald-500 border-emerald-200 text-slate-950 shadow-lg shadow-emerald-500/50',
+                                    'bg-red-500 border-red-200 text-white shadow-lg shadow-red-500/50',
+                                    'bg-yellow-400 border-yellow-100 text-slate-950 shadow-lg shadow-yellow-400/50',
+                                    'bg-purple-500 border-purple-200 text-white shadow-lg shadow-purple-500/50'];
+                    for (let i = 1; i <= selectedPodCount; i++) {
+                        const el = document.getElementById(`prev-pod-${i}`);
+                        const c = colors[(i + tick) % colors.length];
+                        if (el) el.className = `w-11 h-11 rounded-full border-2 flex items-center justify-center text-xs font-extrabold scale-105 transition-all duration-150 ${c}`;
+                    }
+                    return;
+                }
+
+                let target = 1;
+                if (selectedDrill.type === 'alternate') {
+                    target = (tick % 2 === 1) ? 1 : 2;
+                } else if (selectedDrill.type === 'basewing') {
+                    target = (tick % 2 === 1) ? 2 : (Math.random() < 0.5 ? 1 : 3);
+                } else {
+                    target = (tick % selectedPodCount) + 1;
+                }
+
+                const el = document.getElementById(`prev-pod-${target}`);
+                if (!el) return;
+                const isRed = (selectedDrill.type === 'gonogo' && tick % 3 === 0);
+                el.className = isRed
+                    ? 'w-11 h-11 rounded-full bg-red-500 border-2 border-red-200 text-white flex items-center justify-center text-xs font-extrabold scale-110 shadow-lg shadow-red-500/50 transition-all duration-150'
+                    : 'w-11 h-11 rounded-full bg-emerald-500 border-2 border-emerald-200 text-slate-950 flex items-center justify-center text-xs font-extrabold scale-110 shadow-lg shadow-emerald-500/50 transition-all duration-150';
+            };
+
+            runStep();
+            previewInterval = setInterval(runStep, 750);
+        }
+
+        function adjustRounds(delta) {
+            const input = document.getElementById('input-rounds');
+            const val = Math.min(60, Math.max(3, (parseInt(input.value) || 10) + delta));
+            input.value = val;
         }
 
         function selectTargetColor(colorKey) {
@@ -487,9 +853,18 @@
                 const isSelected = btn.getAttribute('data-color') === colorKey;
                 btn.classList.toggle('border-white', isSelected);
                 btn.classList.toggle('border-transparent', !isSelected);
-                btn.classList.toggle('opacity-70', !isSelected);
+                btn.classList.toggle('opacity-65', !isSelected);
                 btn.classList.toggle('scale-105', isSelected);
             });
+        }
+
+        async function loadAthletesList() {
+            try {
+                const res = await fetch('/api/athletes');
+                const athletes = await res.json();
+                document.getElementById('player-history-list').innerHTML = athletes
+                    .map(a => `<option value="${a.name}">`).join('');
+            } catch (e) {}
         }
 
         async function loadDashboard() {
@@ -508,26 +883,33 @@
         function renderSessionsTable(sessions) {
             const tbody = document.getElementById('db-table-body');
             if (sessions.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-slate-400">ยังไม่มีประวัติการทดสอบ กดปุ่ม "🎮 เลือกเกม" เพื่อเริ่มเล่น</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" class="p-8 text-center text-slate-500">ยังไม่มีประวัติการทดสอบในระบบ</td></tr>';
                 return;
             }
             tbody.innerHTML = sessions.map(s => `
-                <tr class="hover:bg-slate-700/30">
-                    <td class="p-3">#${s.id}</td>
-                    <td class="p-3 font-medium text-white">${s.athlete_name || 'ไม่ระบุ'} <span class="text-xs text-slate-400">(${s.sport_type || '-'})</span></td>
-                    <td class="p-3 text-slate-300">${s.mode}</td>
-                    <td class="p-3"><span class="text-emerald-400 font-bold">${s.total_hits || 0}</span> / <span class="text-rose-400">${s.errors || 0}</span></td>
-                    <td class="p-3 font-bold text-emerald-400">${s.avg_time_ms} ms</td>
-                    <td class="p-3 font-bold text-amber-400">${s.best_time_ms} ms</td>
-                    <td class="p-3 text-slate-400 text-xs">${s.created_at}</td>
-                    <td class="p-3"><button onclick="viewSessionLogs(${s.id})" class="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded text-xs">ดู Logs</button></td>
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="py-3.5 px-4 font-mono text-xs text-slate-400">#${s.id}</td>
+                    <td class="py-3.5 px-4 font-semibold text-white">${s.athlete_name || 'ไม่ระบุ'} <span class="text-xs font-normal text-slate-400">(${s.sport_type || 'ทั่วไป'})</span></td>
+                    <td class="py-3.5 px-4 text-slate-300">${s.mode}</td>
+                    <td class="py-3.5 px-4"><span class="text-emerald-400 font-bold">${s.total_hits || 0}</span> <span class="text-slate-600">/</span> <span class="text-rose-400 font-semibold">${s.errors || 0}</span></td>
+                    <td class="py-3.5 px-4 font-bold text-emerald-400">${s.avg_time_ms} ms</td>
+                    <td class="py-3.5 px-4 font-bold text-amber-400">${s.best_time_ms} ms</td>
+                    <td class="py-3.5 px-4 text-slate-400 text-xs">${s.created_at}</td>
+                    <td class="py-3.5 px-4 text-right">
+                        <button onclick="viewSessionLogs(${s.id})" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition">
+                            ดู Logs
+                        </button>
+                    </td>
                 </tr>
             `).join('');
         }
 
         function filterTable() {
             const keyword = document.getElementById('search-player').value.toLowerCase();
-            const filtered = allSessionsCache.filter(s => (s.athlete_name || '').toLowerCase().includes(keyword));
+            const filtered = allSessionsCache.filter(s =>
+                (s.athlete_name || '').toLowerCase().includes(keyword) ||
+                (s.mode || '').toLowerCase().includes(keyword)
+            );
             renderSessionsTable(filtered);
         }
 
@@ -535,58 +917,48 @@
             const res = await fetch(`/api/sessions/${sessionId}/logs`);
             const logs = await res.json();
             document.getElementById('modal-log-content').innerHTML = logs.map(l => `
-                <div class="flex justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-700">
-                    <span>ครั้งที่ ${l.round_no} | 💡 ปุ่มไร้สาย <b>#${l.light_number}</b></span>
+                <div class="flex justify-between items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
+                    <span class="text-slate-300">ครั้งที่ ${l.round_no} • <b class="text-white">Pod #${l.light_number}</b></span>
                     <span class="${l.status === 'error' ? 'text-rose-400' : 'text-emerald-400'} font-bold">
-                        ${l.status === 'error' ? 'กดพลาด' : l.response_time_ms + ' ms'}
+                        ${l.status === 'error' ? 'กดพลาด (Error)' : l.response_time_ms + ' ms'}
                     </span>
                 </div>
             `).join('');
             document.getElementById('log-modal').classList.remove('hidden');
         }
 
-        async function openGameIntro(gameKey) {
-            currentGameKey = gameKey;
-            const cfg = GAMES[gameKey];
-
-            document.getElementById('intro-light-badge').innerText = cfg.badge;
-            document.getElementById('intro-title').innerText = cfg.name;
-            document.getElementById('intro-desc').innerText = cfg.desc;
-            document.getElementById('round-setting-box').classList.toggle('hidden', !cfg.hasRounds);
-            document.getElementById('color-setting-box').classList.toggle('hidden', gameKey !== 'colormatch');
-
-            const imgEl = document.getElementById('intro-gif');
-            const fallbackEl = document.getElementById('gif-fallback');
-            imgEl.style.display = 'block';
-            fallbackEl.classList.add('hidden');
-            imgEl.src = cfg.gif;
-            document.getElementById('gif-path-hint').innerText = cfg.gif;
-            imgEl.onerror = () => {
-                imgEl.style.display = 'none';
-                fallbackEl.classList.remove('hidden');
-            };
-
-            const res = await fetch('/api/athletes');
-            const athletes = await res.json();
-            document.getElementById('player-history-list').innerHTML = athletes
-                .map(a => `<option value="${a.name}">`).join('');
-
-            showView('game-intro');
+        // สร้างปุ่ม Pod บนหน้าจอเฉพาะจำนวนที่เลือก (1..N)
+        function buildArenaPods(count) {
+            const container = document.getElementById('dynamic-pods-container');
+            container.innerHTML = Array.from({ length: count }, (_, idx) => {
+                const podNum = idx + 1;
+                return `
+                    <button id="light-${podNum}" onclick="hitLight(${podNum})"
+                            class="pod-unit w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-slate-900 border-4 border-slate-700 flex flex-col items-center justify-center cursor-pointer shadow-xl">
+                        <span class="text-3xl sm:text-4xl font-black tracking-tight">${podNum}</span>
+                        <span class="text-[11px] uppercase tracking-widest opacity-70 mt-1 font-semibold">POD ${podNum}</span>
+                    </button>
+                `;
+            }).join('');
         }
 
+        // เริ่มเกม: ดับไฟสีน้ำเงิน -> กระพริบแดง 4 รอบ (4, 3, 2, 1) -> เริ่มเล่นจริงทันที
         function startGameFlow() {
             const nameInput = document.getElementById('input-player-name').value.trim();
             if (!nameInput) {
-                alert('กรุณาพิมพ์ชื่อผู้เล่นก่อนกดเริ่มเกม');
+                alert('กรุณาระบุชื่อนักกีฬา / ผู้ทดสอบก่อนเริ่มเซสชัน');
                 document.getElementById('input-player-name').focus();
                 return;
             }
+
+            clearInterval(previewInterval);
             currentPlayerName = nameInput;
             currentSportType = document.getElementById('input-sport-type').value.trim() || 'ทั่วไป';
             totalRounds = parseInt(document.getElementById('input-rounds').value) || 10;
 
             currentRound = 0;
             errorCount = 0;
+            stepParity = 0;
             sessionLogs = [];
             activeLight = null;
             lastLight = null;
@@ -594,50 +966,51 @@
             isStarting = true;
             clearAllBlinkTimeouts();
 
+            buildArenaPods(selectedPodCount);
             showView('game-play');
+
             document.getElementById('live-player').innerText = currentPlayerName;
+            document.getElementById('live-drill-name').innerText = selectedDrill.name;
+            document.getElementById('live-pod-usage').innerText = selectedPodCount === 1 ? 'Active: Pod 1' : `Active: Pods 1–${selectedPodCount}`;
+            document.getElementById('live-avg-ticker').innerText = '-';
             document.getElementById('realtime-log-list').innerHTML = '';
 
-            // ดับไฟเขียวสถานะบนโมดูลทันทีเพื่อเข้าสู่โหมดนับถอยหลัง
             resetAllLights(true, true);
 
             const banner = document.getElementById('target-color-banner');
-            if (currentGameKey === 'colormatch') {
+            if (selectedDrill.type === 'colormatch') {
                 const cInfo = COLOR_INFO[targetColorKey];
                 const chip = document.getElementById('target-color-chip');
                 chip.innerText = cInfo.label;
-                chip.className = `px-4 py-1 rounded-full font-bold text-sm shadow ${cInfo.badge}`;
+                chip.className = `px-4 py-1 rounded-full font-bold text-xs shadow ${cInfo.badge}`;
                 banner.classList.remove('hidden');
             } else {
                 banner.classList.add('hidden');
             }
 
-            const activeIndexes = currentGameKey === 'simple' ? [3] : [1, 2, 3, 4, 5];
-            for (let i = 1; i <= 5; i++) {
-                const el = document.getElementById(`light-${i}`);
-                el.classList.toggle('light-disabled', !activeIndexes.includes(i));
-            }
-
-            if (currentGameKey === 'blitz') {
-                blitzSecondsLeft = 30;
-                document.getElementById('live-counter-label').innerText = 'เวลาที่เหลือ:';
-                document.getElementById('live-counter').innerText = '30s';
+            if (selectedDrill.type === 'blitz') {
+                blitzSecondsLeft = selectedDrill.duration || 30;
+                document.getElementById('live-counter-label').innerText = 'Time Left';
+                document.getElementById('live-counter').innerText = `${blitzSecondsLeft}s`;
             } else {
-                document.getElementById('live-counter-label').innerText = 'รอบที่:';
+                document.getElementById('live-counter-label').innerText = 'Progress';
                 document.getElementById('live-counter').innerText = `0 / ${totalRounds}`;
             }
 
-            // ไฟกระพริบสีแดง 4 รอบ + รอบสุดท้ายสีเขียว (ซิงก์ขึ้นพร้อมกันทั้งหน้าเว็บและ ESP8266)
+            const activeIndexes = Array.from({ length: selectedPodCount }, (_, i) => i + 1);
             const startOffset = 350;
-            const stepDuration = 900;
+            const stepDuration = 850;
+
             for (let step = 1; step <= 4; step++) {
                 const onTime = startOffset + (step - 1) * stepDuration;
-                const offTime = onTime + 550;
+                const offTime = onTime + 500;
+                const countLeft = 5 - step;
 
                 blinkTimeouts.push(setTimeout(() => {
                     if (!isStarting) return;
-                    document.getElementById('live-status').innerText = `🔴 เตรียมพร้อม... (${step}/4)`;
-                    setLightsColor(activeIndexes, 'light-red', 'red');
+                    document.getElementById('live-status').innerText = `เตรียมพร้อม... ${countLeft}`;
+                    document.getElementById('live-status').className = 'px-5 py-2 rounded-full bg-red-500/15 border border-red-500/40 text-sm sm:text-base font-bold text-red-400';
+                    setLightsColor(activeIndexes, 'pod-red', 'red');
                 }, onTime));
 
                 blinkTimeouts.push(setTimeout(() => {
@@ -646,37 +1019,33 @@
                 }, offTime));
             }
 
-            const greenStartTime = startOffset + 4 * stepDuration;
-            blinkTimeouts.push(setTimeout(() => {
-                if (!isStarting) return;
-                document.getElementById('live-status').innerText = '🟢 เริ่มได้! (GO!)';
-                setLightsColor(activeIndexes, 'light-green', 'green');
-            }, greenStartTime));
-
+            const gameStartTime = startOffset + 4 * stepDuration;
             blinkTimeouts.push(setTimeout(() => {
                 if (!isStarting) return;
                 isStarting = false;
                 gameActive = true;
                 resetAllLights(true, true);
 
-                if (currentGameKey === 'gonogo') {
-                    document.getElementById('live-status').innerText = '🟢 กดสีเขียว | 🔴 ห้ามกดสีแดง!';
-                } else if (currentGameKey === 'colormatch') {
-                    document.getElementById('live-status').innerText = `🎨 กดเฉพาะปุ่ม "${COLOR_INFO[targetColorKey].label}" เท่านั้น!`;
+                document.getElementById('live-status').className = 'px-5 py-2 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-sm sm:text-base font-bold text-emerald-400';
+                if (selectedDrill.type === 'gonogo') {
+                    document.getElementById('live-status').innerText = 'เริ่มทดสอบ! กดสีเขียว | ห้ามกดสีแดง';
+                } else if (selectedDrill.type === 'colormatch') {
+                    document.getElementById('live-status').innerText = `เริ่มทดสอบ! กดเฉพาะ "${COLOR_INFO[targetColorKey].label}"`;
                 } else {
-                    document.getElementById('live-status').innerText = '🟢 กำลังทดสอบ (กดปุ่มไฟที่สว่าง!)';
+                    document.getElementById('live-status').innerText = 'เริ่มทดสอบ! กดปุ่มไฟที่สว่างให้เร็วที่สุด';
                 }
 
-                if (currentGameKey === 'blitz') startBlitzTimer();
+                if (selectedDrill.type === 'blitz') startBlitzTimer();
                 triggerNextLight();
-            }, greenStartTime + 650));
+            }, gameStartTime));
         }
 
         function setLightsColor(indexes, cssClass, colorName) {
             resetAllLights(false);
             const hwMap = {"1": "none", "2": "none", "3": "none", "4": "none", "5": "none"};
             indexes.forEach(i => {
-                document.getElementById(`light-${i}`).classList.add(cssClass);
+                const el = document.getElementById(`light-${i}`);
+                if (el) el.classList.add(cssClass);
                 hwMap[String(i)] = colorName;
             });
             syncHardwareLights(hwMap, 0, true);
@@ -703,14 +1072,19 @@
             resetAllLights(true, true);
             clearTimeout(noGoTimeout);
 
-            const delay = currentGameKey === 'blitz' ? 80 : (Math.floor(Math.random() * 750) + 400);
+            let delay = Math.floor(Math.random() * 700) + 380;
+            if (selectedDrill.type === 'blitz') delay = 70;
+            if (selectedDrill.type === 'alternate') delay = 140;
+            if (selectedDrill.type === 'basewing') delay = 180;
 
             nextLightTimeout = setTimeout(() => {
                 if (!gameActive) return;
                 roundToken++;
+                stepParity++;
 
-                if (currentGameKey === 'colormatch') {
-                    const targetPos = Math.floor(Math.random() * 5) + 1;
+                // 1. โหมด Color Match (สุ่มสีครบทุกปุ่มที่เลือก 2..N)
+                if (selectedDrill.type === 'colormatch') {
+                    const targetPos = Math.floor(Math.random() * selectedPodCount) + 1;
                     activeLight = targetPos;
                     activeColor = targetColorKey;
 
@@ -720,11 +1094,12 @@
                         [otherColors[i], otherColors[j]] = [otherColors[j], otherColors[i]];
                     }
 
-                    const hwMap = {};
+                    const hwMap = {"1": "none", "2": "none", "3": "none", "4": "none", "5": "none"};
                     let distractorIdx = 0;
-                    for (let i = 1; i <= 5; i++) {
+                    for (let i = 1; i <= selectedPodCount; i++) {
                         const colorToUse = (i === targetPos) ? targetColorKey : otherColors[distractorIdx++];
-                        document.getElementById(`light-${i}`).classList.add(COLOR_INFO[colorToUse].css);
+                        const el = document.getElementById(`light-${i}`);
+                        if (el) el.classList.add(COLOR_INFO[colorToUse].css);
                         hwMap[String(i)] = colorToUse;
                     }
                     lightOnTimestamp = performance.now();
@@ -732,20 +1107,27 @@
                     return;
                 }
 
-                let lightNum = 3;
-                if (currentGameKey !== 'simple') {
+                // 2. คำนวณหมายเลขปุ่มเป้าหมายตามประเภทเกม
+                let lightNum = 1;
+                if (selectedPodCount === 1) {
+                    lightNum = 1;
+                } else if (selectedDrill.type === 'alternate') {
+                    lightNum = (stepParity % 2 === 1) ? 1 : 2;
+                } else if (selectedDrill.type === 'basewing') {
+                    lightNum = (stepParity % 2 === 1) ? 2 : (Math.random() < 0.5 ? 1 : 3);
+                } else {
                     do {
-                        lightNum = Math.floor(Math.random() * 5) + 1;
-                    } while (currentGameKey === 'blitz' && lightNum === lastLight);
+                        lightNum = Math.floor(Math.random() * selectedPodCount) + 1;
+                    } while (selectedPodCount > 1 && lightNum === lastLight);
                 }
+
                 lastLight = lightNum;
                 activeLight = lightNum;
-
-                activeColor = (currentGameKey === 'gonogo' && Math.random() < 0.30) ? 'red' : 'green';
+                activeColor = (selectedDrill.type === 'gonogo' && Math.random() < 0.30) ? 'red' : 'green';
                 lightOnTimestamp = performance.now();
 
                 const el = document.getElementById(`light-${lightNum}`);
-                el.classList.add(activeColor === 'red' ? 'light-red' : 'light-green');
+                if (el) el.classList.add(activeColor === 'red' ? 'pod-red' : 'pod-green');
 
                 const hwMap = {"1": "none", "2": "none", "3": "none", "4": "none", "5": "none"};
                 hwMap[String(lightNum)] = activeColor;
@@ -756,21 +1138,22 @@
                         if (!gameActive || activeLight !== lightNum) return;
                         activeLight = null;
                         resetAllLights(true, true);
-                        appendRealtimeLog(`✅ ปล่อยผ่านไฟสีแดง (#${lightNum}) ได้ถูกต้อง`, 'text-blue-400');
+                        appendRealtimeLog(`ปล่อยผ่านไฟสีแดง (Pod #${lightNum}) ถูกต้อง`, 'text-blue-400 border-blue-500/20');
                         triggerNextLight();
-                    }, 1500);
+                    }, 1350);
                 }
             }, delay);
         }
 
         function hitLight(lightNum, hwReactionMs = null) {
-            if (!gameActive || activeLight === null) return;
+            if (!gameActive || activeLight === null || lightNum > selectedPodCount) return;
 
             const reactionTime = (hwReactionMs !== null && hwReactionMs > 0)
                 ? hwReactionMs
                 : Math.round(performance.now() - lightOnTimestamp);
 
-            if (currentGameKey === 'colormatch') {
+            // ตรวจสอบเกม Color Match
+            if (selectedDrill.type === 'colormatch') {
                 const isCorrect = (lightNum === activeLight);
                 activeLight = null;
                 resetAllLights(true, true);
@@ -783,30 +1166,18 @@
                         response_time_ms: reactionTime,
                         status: 'error'
                     });
-                    appendRealtimeLog(`❌ กดผิดสี! ปุ่ม #${lightNum} ไม่ใช่${COLOR_INFO[targetColorKey].label} (${reactionTime} ms)`, 'text-rose-400');
-                    setTimeout(triggerNextLight, 350);
+                    appendRealtimeLog(`กดผิดสี • Pod #${lightNum} (${reactionTime} ms)`, 'text-rose-400 border-rose-500/20');
+                    setTimeout(triggerNextLight, 320);
                     return;
                 }
 
-                document.getElementById(`light-${lightNum}`).classList.add('light-hit');
-                currentRound++;
-                sessionLogs.push({
-                    round_no: currentRound,
-                    light_number: lightNum,
-                    response_time_ms: reactionTime,
-                    status: 'valid'
-                });
-                document.getElementById('live-counter').innerText = `${currentRound} / ${totalRounds}`;
-                appendRealtimeLog(`ครั้งที่ ${currentRound} → กด${COLOR_INFO[targetColorKey].label} (#${lightNum}) ถูกต้อง | ${reactionTime} ms`, 'text-emerald-400');
-
-                if (currentRound >= totalRounds) {
-                    finishGame();
-                } else {
-                    setTimeout(triggerNextLight, 220);
-                }
+                const btn = document.getElementById(`light-${lightNum}`);
+                if (btn) btn.classList.add('pod-hit');
+                recordValidHit(lightNum, reactionTime);
                 return;
             }
 
+            // ตรวจสอบเกมอื่นๆ
             if (activeLight !== lightNum) return;
 
             clearTimeout(noGoTimeout);
@@ -821,12 +1192,17 @@
                     response_time_ms: reactionTime,
                     status: 'error'
                 });
-                appendRealtimeLog(`❌ กดพลาด! ปุ่ม #${lightNum} เป็นสีแดง (${reactionTime} ms)`, 'text-rose-400');
-                setTimeout(triggerNextLight, 400);
+                appendRealtimeLog(`กดพลาดไฟสีแดง • Pod #${lightNum} (${reactionTime} ms)`, 'text-rose-400 border-rose-500/20');
+                setTimeout(triggerNextLight, 350);
                 return;
             }
 
-            document.getElementById(`light-${lightNum}`).classList.add('light-hit');
+            const btn = document.getElementById(`light-${lightNum}`);
+            if (btn) btn.classList.add('pod-hit');
+            recordValidHit(lightNum, reactionTime);
+        }
+
+        function recordValidHit(lightNum, reactionTime) {
             currentRound++;
             sessionLogs.push({
                 round_no: currentRound,
@@ -835,22 +1211,28 @@
                 status: 'valid'
             });
 
-            if (currentGameKey !== 'blitz') {
+            // อัปเดต Live Average Ticker
+            const validTimes = sessionLogs.filter(l => l.status === 'valid').map(l => l.response_time_ms);
+            const runningAvg = (validTimes.reduce((a, b) => a + b, 0) / validTimes.length).toFixed(0);
+            document.getElementById('live-avg-ticker').innerText = `${runningAvg} ms`;
+
+            if (selectedDrill.type !== 'blitz') {
                 document.getElementById('live-counter').innerText = `${currentRound} / ${totalRounds}`;
             }
-            appendRealtimeLog(`ครั้งที่ ${currentRound} → กดปุ่มไร้สาย #${lightNum} | ${reactionTime} ms`, 'text-emerald-400');
+            appendRealtimeLog(`#${currentRound} • Pod ${lightNum} → ${reactionTime} ms`, 'text-emerald-400 border-emerald-500/20');
 
-            if (currentGameKey !== 'blitz' && currentRound >= totalRounds) {
+            if (selectedDrill.type !== 'blitz' && currentRound >= totalRounds) {
                 finishGame();
             } else {
-                setTimeout(triggerNextLight, currentGameKey === 'blitz' ? 60 : 220);
+                const nextDelay = (selectedDrill.type === 'blitz' || selectedDrill.type === 'alternate') ? 50 : 200;
+                setTimeout(triggerNextLight, nextDelay);
             }
         }
 
         function appendRealtimeLog(text, colorClass) {
             const box = document.getElementById('realtime-log-list');
             box.insertAdjacentHTML('afterbegin', `
-                <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-700 font-medium ${colorClass}">
+                <div class="bg-slate-950/90 px-3.5 py-2 rounded-xl border font-semibold ${colorClass}">
                     ${text}
                 </div>
             `);
@@ -858,7 +1240,8 @@
 
         function resetAllLights(syncOff = false, inGame = null) {
             for (let i = 1; i <= 5; i++) {
-                document.getElementById(`light-${i}`).classList.remove(...ALL_COLOR_CLASSES);
+                const el = document.getElementById(`light-${i}`);
+                if (el) el.classList.remove(...ALL_COLOR_CLASSES);
             }
             if (syncOff) {
                 syncHardwareLights({"1": "none", "2": "none", "3": "none", "4": "none", "5": "none"}, 0, inGame);
@@ -872,8 +1255,9 @@
             clearInterval(blitzTimer);
             clearTimeout(nextLightTimeout);
             clearTimeout(noGoTimeout);
-            resetAllLights(true, false); // คืนสถานะไฟเขียวพร้อมเล่นบนโมดูล
-            showView('game-select');
+            resetAllLights(true, false);
+            showView('studio');
+            startMiniPreview();
         }
 
         async function finishGame() {
@@ -881,12 +1265,11 @@
             clearInterval(blitzTimer);
             clearTimeout(nextLightTimeout);
             clearTimeout(noGoTimeout);
-            resetAllLights(true, false); // คืนสถานะไฟเขียวพร้อมเล่นบนโมดูล
+            resetAllLights(true, false);
 
-            const cfg = GAMES[currentGameKey];
-            const modeLabel = currentGameKey === 'colormatch'
-                ? `${cfg.name} (${COLOR_INFO[targetColorKey].label})`
-                : cfg.name;
+            const modeLabel = selectedDrill.type === 'colormatch'
+                ? `${selectedDrill.name} (${COLOR_INFO[targetColorKey].label})`
+                : `${selectedDrill.name} [${selectedPodCount}P]`;
 
             await fetch('/api/save_game', {
                 method: 'POST',
@@ -895,7 +1278,7 @@
                     player_name: currentPlayerName,
                     sport_type: currentSportType,
                     mode: modeLabel,
-                    total_lights: cfg.lights,
+                    total_lights: selectedPodCount,
                     errors: errorCount,
                     logs: sessionLogs
                 })
@@ -905,19 +1288,20 @@
             const avg = validTimes.length ? (validTimes.reduce((a, b) => a + b, 0) / validTimes.length).toFixed(1) : 0;
             const best = validTimes.length ? Math.min(...validTimes) : 0;
 
-            document.getElementById('res-title').innerText = `${modeLabel} — ${currentPlayerName}`;
+            document.getElementById('res-title').innerText = modeLabel;
+            document.getElementById('res-subtitle').innerText = `นักกีฬา: ${currentPlayerName} (${currentSportType}) • อุปกรณ์ ${selectedPodCount} ปุ่ม`;
             document.getElementById('res-avg').innerText = `${avg} ms`;
             document.getElementById('res-best').innerText = `${best} ms`;
             document.getElementById('res-hits').innerText = validTimes.length;
             document.getElementById('res-errors').innerText = errorCount;
 
             const fatigueBox = document.getElementById('res-fatigue-box');
-            if (currentGameKey === 'blitz' && validTimes.length >= 4) {
+            if (selectedDrill.type === 'blitz' && validTimes.length >= 4) {
                 const half = Math.floor(validTimes.length / 2);
                 const firstHalfAvg = (validTimes.slice(0, half).reduce((a, b) => a + b, 0) / half).toFixed(1);
                 const secondHalfAvg = (validTimes.slice(half).reduce((a, b) => a + b, 0) / (validTimes.length - half)).toFixed(1);
                 const diff = (secondHalfAvg - firstHalfAvg).toFixed(1);
-                fatigueBox.innerHTML = `📊 <b>ดัชนีความเหนื่อยล้า (Fatigue Analysis):</b> ช่วงครึ่งแรกเฉลี่ย <b>${firstHalfAvg} ms</b> | ช่วงครึ่งหลังเฉลี่ย <b>${secondHalfAvg} ms</b> (${diff > 0 ? 'ช้าลง +' + diff + ' ms' : 'เร็วขึ้น ' + diff + ' ms'})`;
+                fatigueBox.innerHTML = `<b>Fatigue Index Analysis:</b> ช่วงครึ่งแรกเฉลี่ย <b>${firstHalfAvg} ms</b> • ช่วงครึ่งหลังเฉลี่ย <b>${secondHalfAvg} ms</b> (${diff > 0 ? 'ความเร็วลดลง +' + diff + ' ms' : 'เร็วขึ้น ' + diff + ' ms'})`;
                 fatigueBox.classList.remove('hidden');
             } else {
                 fatigueBox.classList.add('hidden');
@@ -925,19 +1309,20 @@
 
             document.getElementById('res-log-table').innerHTML = sessionLogs.map(l => `
                 <tr>
-                    <td class="py-2">ครั้งที่ ${l.round_no}</td>
-                    <td class="py-2">💡 ปุ่มไร้สาย ${l.light_number}</td>
-                    <td class="py-2 ${l.status === 'error' ? 'text-rose-400' : 'text-emerald-400'}">${l.status === 'error' ? 'กดพลาด' : 'สำเร็จ'}</td>
-                    <td class="py-2 font-bold">${l.response_time_ms} ms</td>
+                    <td class="py-2.5 px-4 text-slate-400">#${l.round_no}</td>
+                    <td class="py-2.5 px-4 font-semibold text-white">Pod ${l.light_number}</td>
+                    <td class="py-2.5 px-4 ${l.status === 'error' ? 'text-rose-400' : 'text-emerald-400'} font-medium">${l.status === 'error' ? 'กดพลาด' : 'สำเร็จ'}</td>
+                    <td class="py-2.5 px-4 text-right font-bold text-white">${l.response_time_ms} ms</td>
                 </tr>
             `).join('');
 
             showView('game-result');
         }
 
-        // ตั้งสถานะเริ่มต้นเป็นพร้อมเล่น (ไฟเขียวบนโมดูล) และโหลดแดชบอร์ด
+        // เริ่มต้นระบบ
         resetAllLights(true, false);
-        loadDashboard();
+        loadAthletesList();
+        selectPodCount(5);
     </script>
 </body>
 </html>
