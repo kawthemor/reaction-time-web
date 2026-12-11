@@ -74,6 +74,12 @@
             border-color: #e0f2fe !important;
             box-shadow: 0 0 30px rgba(56, 189, 248, 0.5) !important;
         }
+        .pod-timeout {
+            background: radial-gradient(circle at 35% 35%, #fbbf24, #b45309) !important;
+            border-color: #fde68a !important;
+            box-shadow: 0 0 32px rgba(245, 158, 11, 0.55) !important;
+            color: #451a03 !important;
+        }
     </style>
 </head>
 <body class="text-slate-100 min-h-screen font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -182,33 +188,45 @@
                         <!-- Interactive Mini Preview Box -->
                         <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-4">
                             <div class="flex justify-between items-center text-[11px] text-slate-500 mb-3">
-                                <span>SIMULATION PREVIEW</span>
+                                <span class="flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    SIMULATION PREVIEW
+                                </span>
                                 <span id="preview-pod-map" class="text-slate-400 font-medium"></span>
                             </div>
                             <div id="mini-preview-pods" class="flex items-center justify-center gap-3 py-3">
                                 <!-- Animated preview pods rendered by JS -->
+                            </div>
+                            <div class="mt-2 pt-2 border-t border-slate-800/70 flex items-center justify-between text-[11px]">
+                                <span id="preview-pattern-caption" class="text-slate-400 font-medium">กำลังจำลองรูปแบบเกม...</span>
+                                <span id="preview-level-badge" class="text-emerald-400 font-semibold"></span>
                             </div>
                         </div>
                     </div>
 
                     <!-- Right: Athlete Form & Start CTA -->
                     <div class="lg:col-span-7 bg-slate-900/70 border border-slate-800 rounded-xl p-6 space-y-5">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                                    ชื่อนักกีฬา / ผู้ทดสอบ <span class="text-rose-400">*</span>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                                ชื่อนักกีฬา / ผู้ทดสอบ <span class="text-rose-400">*</span>
+                            </label>
+                            <input type="text" id="input-player-name" list="player-history-list" placeholder="ระบุชื่อผู้เล่น..."
+                                   class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition">
+                            <datalist id="player-history-list"></datalist>
+                        </div>
+
+                        <!-- Level / Light Display Duration Selector -->
+                        <div class="pt-3 border-t border-slate-800">
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                                    ระดับความเร็ว / ระยะเวลาแสดงไฟ (Timeout Level)
                                 </label>
-                                <input type="text" id="input-player-name" list="player-history-list" placeholder="ระบุชื่อผู้เล่น..."
-                                       class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition">
-                                <datalist id="player-history-list"></datalist>
+                                <span id="selected-level-summary" class="text-xs font-bold text-emerald-400"></span>
                             </div>
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                                    ชนิดกีฬา / ตำแหน่ง
-                                </label>
-                                <input type="text" id="input-sport-type" placeholder="เช่น แบดมินตัน, ฟุตบอล, บาสเกตบอล"
-                                       class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition">
+                            <div id="level-selector" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                                <!-- Rendered by JS -->
                             </div>
+                            <p id="level-desc-hint" class="text-[11px] text-slate-400 mt-2"></p>
                         </div>
 
                         <!-- Target Color Picker (เฉพาะโหมด Color Match) -->
@@ -228,8 +246,8 @@
                         <!-- Round Setting -->
                         <div id="round-setting-box" class="flex items-center justify-between pt-3 border-t border-slate-800">
                             <div>
-                                <div class="text-sm font-semibold text-slate-200">จำนวนครั้งต่อเซสชัน (Target Hits)</div>
-                                <div class="text-xs text-slate-500">กำหนดจำนวนครั้งที่ต้องกดสำเร็จในรอบนี้</div>
+                                <div class="text-sm font-semibold text-slate-200">จำนวนรอบต่อเซสชัน (Target Rounds)</div>
+                                <div class="text-xs text-slate-500">จำนวนไฟเป้าหมายในเซสชันนี้ (นับรวมทั้งกดทันและกดไม่ทัน)</div>
                             </div>
                             <div class="flex items-center gap-2">
                                 <button type="button" onclick="adjustRounds(-5)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">-5</button>
@@ -279,6 +297,10 @@
                         <div class="text-[11px] uppercase tracking-wider text-slate-400">Live Avg</div>
                         <div id="live-avg-ticker" class="text-xl font-extrabold text-emerald-400">-</div>
                     </div>
+                    <div class="hidden sm:block text-right">
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400">ไม่ทัน / พลาด</div>
+                        <div id="live-miss-ticker" class="text-xl font-extrabold text-amber-400">0</div>
+                    </div>
                     <button onclick="abortGame()" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-bold transition">
                         ยุติการทดสอบ
                     </button>
@@ -292,9 +314,19 @@
             </div>
 
             <!-- Dynamic Pod Arena (แสดงเฉพาะจำนวนปุ่มที่เลือก 1 ถึง N) -->
-            <div class="bg-[#0b101d] border border-slate-800/80 rounded-3xl p-6 sm:p-12 flex flex-col items-center justify-center min-h-[300px]">
+            <div class="bg-[#0b101d] border border-slate-800/80 rounded-3xl p-6 sm:p-12 flex flex-col items-center justify-center min-h-[300px] gap-8">
                 <div id="dynamic-pods-container" class="flex flex-wrap items-center justify-center gap-5 sm:gap-8 w-full">
                     <!-- Rendered dynamically for 1..N pods -->
+                </div>
+                <!-- Active Light Window Timer Bar -->
+                <div class="w-full max-w-md space-y-1.5">
+                    <div class="flex justify-between items-center text-[11px] text-slate-400">
+                        <span id="light-timer-label">ระยะเวลาแสดงไฟ</span>
+                        <span id="light-timer-max" class="font-mono text-slate-300"></span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-900 border border-slate-800 rounded-full overflow-hidden">
+                        <div id="light-timer-bar" class="h-full bg-emerald-400 rounded-full" style="width: 0%;"></div>
+                    </div>
                 </div>
             </div>
 
@@ -344,8 +376,9 @@
                         <div id="res-hits" class="text-2xl sm:text-3xl font-extrabold text-blue-400 mt-1">-</div>
                     </div>
                     <div class="bg-slate-950/70 border border-slate-800 p-4 rounded-2xl">
-                        <div class="text-xs text-slate-400">ความผิดพลาด (Errors)</div>
+                        <div class="text-xs text-slate-400">กดไม่ทัน / พลาด</div>
                         <div id="res-errors" class="text-2xl sm:text-3xl font-extrabold text-rose-400 mt-1">0</div>
+                        <div id="res-error-breakdown" class="text-[11px] text-slate-400 mt-0.5"></div>
                     </div>
                 </div>
 
@@ -379,13 +412,14 @@
 
         <!-- ==================== VIEW 4: ANALYTICS & DATABASE ==================== -->
         <section id="view-analytics" class="hidden space-y-6">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
                     <h1 class="text-2xl font-bold text-white">Analytics & Historical Database</h1>
                     <p class="text-slate-400 text-sm">คลังข้อมูลสถิติการทดสอบทั้งหมดที่จัดเก็บถาวรในระบบ</p>
                 </div>
-                <input type="text" id="search-player" oninput="filterTable()" placeholder="ค้นหาชื่อนักกีฬา หรือโหมดฝึกซ้อม..." 
-                       class="w-full sm:w-72 bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2 text-sm text-white outline-none">
+                <div id="analytics-filter-badge" class="hidden text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 self-start sm:self-auto">
+                    กำลังแสดงสถิติตามตัวกรอง
+                </div>
             </div>
 
             <!-- Summary KPIs -->
@@ -408,26 +442,116 @@
                 </div>
             </div>
 
+            <!-- Search, Date Filters (Day / Month / Year) & Page Size Controls -->
+            <div class="bg-[#0f1626] border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+                    <!-- Keyword Search -->
+                    <div class="lg:col-span-4">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">ค้นหาทั่วไป</label>
+                        <input type="text" id="search-player" oninput="applyAnalyticsFilters()" placeholder="ชื่อนักกีฬา, โหมด, #Session หรือ YYYY-MM-DD..."
+                               class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-white outline-none transition">
+                    </div>
+
+                    <!-- Day Filter -->
+                    <div class="lg:col-span-2">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">วันที่</label>
+                        <select id="filter-day" onchange="applyAnalyticsFilters()"
+                                class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm text-white outline-none transition">
+                            <option value="">ทุกวัน</option>
+                        </select>
+                    </div>
+
+                    <!-- Month Filter -->
+                    <div class="lg:col-span-2">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">เดือน</label>
+                        <select id="filter-month" onchange="applyAnalyticsFilters()"
+                                class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm text-white outline-none transition">
+                            <option value="">ทุกเดือน</option>
+                            <option value="01">01 - มกราคม</option>
+                            <option value="02">02 - กุมภาพันธ์</option>
+                            <option value="03">03 - มีนาคม</option>
+                            <option value="04">04 - เมษายน</option>
+                            <option value="05">05 - พฤษภาคม</option>
+                            <option value="06">06 - มิถุนายน</option>
+                            <option value="07">07 - กรกฎาคม</option>
+                            <option value="08">08 - สิงหาคม</option>
+                            <option value="09">09 - กันยายน</option>
+                            <option value="10">10 - ตุลาคม</option>
+                            <option value="11">11 - พฤศจิกายน</option>
+                            <option value="12">12 - ธันวาคม</option>
+                        </select>
+                    </div>
+
+                    <!-- Year Filter -->
+                    <div class="lg:col-span-2">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">ปี (ค.ศ.)</label>
+                        <select id="filter-year" onchange="applyAnalyticsFilters()"
+                                class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm text-white outline-none transition">
+                            <option value="">ทุกปี</option>
+                        </select>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="lg:col-span-2 flex items-center gap-2">
+                        <button type="button" onclick="filterToday()"
+                                class="flex-1 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition whitespace-nowrap">
+                            วันนี้
+                        </button>
+                        <button type="button" onclick="resetAnalyticsFilters()"
+                                class="flex-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition whitespace-nowrap">
+                            ล้างค่า
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Result count & Page Size (5 / 10 / 15 / 20) -->
+                <div class="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div id="analytics-filter-summary" class="text-xs text-slate-400">
+                        กำลังโหลดข้อมูล...
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-400 font-medium">แสดงต่อหน้า:</span>
+                        <div id="page-size-selector" class="inline-flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 gap-1">
+                            <button type="button" onclick="setAnalyticsPageSize(5)" data-size="5" class="page-size-btn px-3 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">5</button>
+                            <button type="button" onclick="setAnalyticsPageSize(10)" data-size="10" class="page-size-btn px-3 py-1 rounded-lg text-xs font-bold transition bg-emerald-500 text-slate-950 shadow">10</button>
+                            <button type="button" onclick="setAnalyticsPageSize(15)" data-size="15" class="page-size-btn px-3 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">15</button>
+                            <button type="button" onclick="setAnalyticsPageSize(20)" data-size="20" class="page-size-btn px-3 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">20</button>
+                        </div>
+                        <span class="text-xs text-slate-500">เซสชัน</span>
+                    </div>
+                </div>
+            </div>
+
             <!-- Data Table -->
             <div class="bg-[#0f1626] border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
                         <thead class="bg-slate-900/90 text-slate-400 text-xs uppercase border-b border-slate-800">
                             <tr>
-                                <th class="py-3.5 px-4">Session</th>
-                                <th class="py-3.5 px-4">นักกีฬา</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">Session</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">นักกีฬา</th>
                                 <th class="py-3.5 px-4">โปรแกรมฝึกซ้อม</th>
-                                <th class="py-3.5 px-4">สำเร็จ / พลาด</th>
-                                <th class="py-3.5 px-4">เฉลี่ย (Avg)</th>
-                                <th class="py-3.5 px-4">เร็วสุด (Best)</th>
-                                <th class="py-3.5 px-4">วันที่บันทึก</th>
-                                <th class="py-3.5 px-4 text-right">รายละเอียด</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">สำเร็จ / ไม่ทัน / พลาด</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">เฉลี่ย (Avg)</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">เร็วสุด (Best)</th>
+                                <th class="py-3.5 px-4 whitespace-nowrap">วันที่บันทึก</th>
+                                <th class="py-3.5 px-4 text-right whitespace-nowrap">รายละเอียด</th>
                             </tr>
                         </thead>
                         <tbody id="db-table-body" class="divide-y divide-slate-800/70">
                             <tr><td colspan="8" class="p-8 text-center text-slate-500">กำลังโหลดข้อมูล...</td></tr>
                         </tbody>
                     </table>
+                </div>
+
+                <!-- Pagination Footer -->
+                <div class="px-4 py-3.5 bg-slate-900/50 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div id="analytics-pagination-info" class="text-xs text-slate-400">
+                        แสดง 0 จาก 0 เซสชัน
+                    </div>
+                    <div id="analytics-pagination-controls" class="flex items-center gap-1.5 flex-wrap">
+                        <!-- Rendered by JS -->
+                    </div>
                 </div>
             </div>
         </section>
@@ -446,7 +570,7 @@
     </div>
 
     <script>
-        const ALL_COLOR_CLASSES = ['pod-green', 'pod-red', 'pod-blue', 'pod-yellow', 'pod-purple', 'pod-hit'];
+        const ALL_COLOR_CLASSES = ['pod-green', 'pod-red', 'pod-blue', 'pod-yellow', 'pod-purple', 'pod-hit', 'pod-timeout'];
         const COLOR_INFO = {
             blue:   { label: 'สีน้ำเงิน', css: 'pod-blue',   badge: 'bg-blue-600 text-white' },
             green:  { label: 'สีเขียว',  css: 'pod-green',  badge: 'bg-emerald-600 text-white' },
@@ -454,6 +578,15 @@
             yellow: { label: 'สีเหลือง', css: 'pod-yellow', badge: 'bg-yellow-500 text-slate-950' },
             purple: { label: 'สีม่วง',   css: 'pod-purple', badge: 'bg-purple-600 text-white' }
         };
+
+        // ระดับความเร็ว / ระยะเวลาแสดงไฟแต่ละปุ่ม (Timeout Levels)
+        const DIFFICULTY_LEVELS = [
+            { level: 1, code: 'Lv.1', name: 'เริ่มต้น',  en: 'Beginner', seconds: 3.0, ms: 3000, desc: 'ไฟติดค้าง 3.0 วินาที • เหมาะสำหรับวอร์มอัพ ผู้เริ่มต้น หรือวางปุ่มระยะห่าง' },
+            { level: 2, code: 'Lv.2', name: 'มาตรฐาน',  en: 'Amateur',  seconds: 2.0, ms: 2000, desc: 'ไฟติดค้าง 2.0 วินาที • จังหวะมาตรฐานสำหรับฝึกความคล่องตัวและการตัดสินใจ' },
+            { level: 3, code: 'Lv.3', name: 'นักกีฬา',   en: 'Athlete',  seconds: 1.5, ms: 1500, desc: 'ไฟติดค้าง 1.5 วินาที • ระดับฝึกซ้อมจริงจัง ต้องตอบสนองและออกตัวไวขึ้น' },
+            { level: 4, code: 'Lv.4', name: 'มืออาชีพ',  en: 'Pro',      seconds: 1.0, ms: 1000, desc: 'ไฟติดค้าง 1.0 วินาที • แรงกดดันสูง เน้นการตอบสนองทันทีโดยไม่ลังเล' },
+            { level: 5, code: 'Lv.5', name: 'ขั้นสุด',   en: 'Extreme',  seconds: 0.7, ms: 700,  desc: 'ไฟติดค้าง 0.7 วินาที • ทดสอบขีดจำกัดความเร็วระบบประสาท (แนะนำวางปุ่มใกล้)' }
+        ];
 
         // โปรแกรมฝึกซ้อมทั้งหมด 15 เกม (จำนวน 1 ถึง 5 ปุ่ม อย่างละ 3 เกม)
         const DRILL_CATALOG = {
@@ -474,7 +607,7 @@
                     type: 'gonogo',
                     hasRounds: true,
                     defaultRounds: 10,
-                    desc: 'ฝึกการยับยั้งชั่งใจต่อจังหวะหลอก หากขึ้นไฟสีเขียวให้รีบกดทันที แต่หากขึ้นไฟสีแดงห้ามกดเด็ดขาด (รอ 1.3 วินาทีไฟจะดับเอง)'
+                    desc: 'ฝึกการยับยั้งชั่งใจต่อจังหวะหลอก หากขึ้นไฟสีเขียวให้รีบกดให้ทันเวลา แต่หากขึ้นไฟสีแดงห้ามกดเด็ดขาด (รอให้ไฟดับเอง)'
                 },
                 {
                     id: '1_rapid',
@@ -606,9 +739,13 @@
 
         let selectedPodCount = 5;
         let selectedDrill = DRILL_CATALOG[5][0];
+        let selectedLevel = DIFFICULTY_LEVELS[1]; // ค่าเริ่มต้น Lv.2 (2.0 วินาที)
         let allSessionsCache = [];
+        let dashboardSummaryCache = null;
+        let filteredSessionsCache = [];
+        let analyticsPageSize = 10;
+        let analyticsCurrentPage = 1;
         let currentPlayerName = '';
-        let currentSportType = 'ทั่วไป';
         let targetColorKey = 'blue';
 
         // ตัวแปรควบคุมขณะเล่น
@@ -617,6 +754,8 @@
         let totalRounds = 10;
         let currentRound = 0;
         let errorCount = 0;
+        let timeoutCount = 0;
+        let wrongCount = 0;
         let activeLight = null;
         let activeColor = 'green';
         let lastLight = null;
@@ -625,10 +764,12 @@
         let sessionLogs = [];
         let blinkTimeouts = [];
         let nextLightTimeout = null;
+        let lightTimeout = null;
         let noGoTimeout = null;
         let blitzTimer = null;
         let blitzSecondsLeft = 30;
-        let previewInterval = null;
+        let previewTimeout = null;
+        let previewRunId = 0;
 
         // ตัวแปรสำหรับซิงก์กับบอร์ด ESP8266
         let roundToken = 0;
@@ -687,10 +828,12 @@
             if (viewName === 'analytics') {
                 navAnalytics.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-emerald-500 text-slate-950 shadow';
                 navStudio.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white';
+                stopMiniPreview();
                 loadDashboard();
             } else {
                 navStudio.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-emerald-500 text-slate-950 shadow';
                 navAnalytics.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white';
+                if (viewName === 'studio') startMiniPreview();
             }
         }
 
@@ -788,57 +931,262 @@
             startMiniPreview();
         }
 
-        // จำลองไฟตัวอย่างในกล่อง Simulation Preview ให้เห็นภาพการทำงานของโหมดที่เลือกทันที
+        // Render ตัวเลือกระดับความเร็ว / ระยะเวลาแสดงไฟ (Lv.1 - Lv.5)
+        function renderLevelSelector() {
+            const container = document.getElementById('level-selector');
+            container.innerHTML = DIFFICULTY_LEVELS.map(lv => {
+                const active = selectedLevel.level === lv.level;
+                return `
+                    <button type="button" onclick="selectLevel(${lv.level})"
+                            class="px-2.5 py-2.5 rounded-xl border text-center transition flex flex-col items-center justify-center gap-0.5 ${
+                                active
+                                    ? 'bg-emerald-500/15 border-emerald-400 text-white shadow-md shadow-emerald-500/15'
+                                    : 'bg-slate-950/90 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                            }">
+                        <span class="text-[10px] font-bold uppercase tracking-wider ${active ? 'text-emerald-400' : 'text-slate-500'}">${lv.code}</span>
+                        <span class="text-base font-extrabold leading-tight ${active ? 'text-white' : 'text-slate-200'}">${lv.seconds.toFixed(1)}s</span>
+                        <span class="text-[11px] font-medium ${active ? 'text-emerald-200' : 'text-slate-400'}">${lv.name}</span>
+                    </button>
+                `;
+            }).join('');
+
+            document.getElementById('selected-level-summary').innerText = `${selectedLevel.code} ${selectedLevel.name} (${selectedLevel.seconds.toFixed(1)} วินาที)`;
+            document.getElementById('level-desc-hint').innerText = `${selectedLevel.desc} — หากกดไม่ทันจะนับเป็น "กดไม่ทัน" และบันทึกลง Logs`;
+            const badge = document.getElementById('preview-level-badge');
+            if (badge) badge.innerText = `${selectedLevel.code} • ${selectedLevel.seconds.toFixed(1)}s`;
+        }
+
+        function selectLevel(levelNum) {
+            selectedLevel = DIFFICULTY_LEVELS.find(l => l.level === levelNum) || DIFFICULTY_LEVELS[1];
+            renderLevelSelector();
+            startMiniPreview();
+        }
+
+        function stopMiniPreview() {
+            previewRunId++;
+            clearTimeout(previewTimeout);
+            previewTimeout = null;
+        }
+
+        // จำลองไฟตัวอย่างในกล่อง Simulation Preview แบบสุ่มสมจริงตามรูปแบบของแต่ละเกม
         function startMiniPreview() {
-            clearInterval(previewInterval);
+            stopMiniPreview();
+            const runId = previewRunId;
             const container = document.getElementById('mini-preview-pods');
+            const captionEl = document.getElementById('preview-pattern-caption');
+            const levelBadge = document.getElementById('preview-level-badge');
+            if (levelBadge) levelBadge.innerText = `${selectedLevel.code} • ${selectedLevel.seconds.toFixed(1)}s`;
+
+            const basePodClass = 'w-11 h-11 rounded-full bg-slate-900 border-2 border-slate-700 flex items-center justify-center text-xs font-bold text-slate-400 transition-all duration-150';
             container.innerHTML = Array.from({ length: selectedPodCount }, (_, i) => `
-                <div id="prev-pod-${i + 1}" class="w-11 h-11 rounded-full bg-slate-900 border-2 border-slate-700 flex items-center justify-center text-xs font-bold text-slate-400 transition-all duration-150">
+                <div id="prev-pod-${i + 1}" class="${basePodClass}">
                     ${i + 1}
                 </div>
             `).join('');
 
-            let tick = 0;
-            const runStep = () => {
-                tick++;
+            const previewColorMap = {
+                blue:   'bg-blue-500 border-blue-200 text-white shadow-lg shadow-blue-500/50',
+                green:  'bg-emerald-500 border-emerald-200 text-slate-950 shadow-lg shadow-emerald-500/50',
+                red:    'bg-red-500 border-red-200 text-white shadow-lg shadow-red-500/50',
+                yellow: 'bg-yellow-400 border-yellow-100 text-slate-950 shadow-lg shadow-yellow-400/50',
+                purple: 'bg-purple-500 border-purple-200 text-white shadow-lg shadow-purple-500/50'
+            };
+
+            const clearPreviewPods = () => {
                 for (let i = 1; i <= selectedPodCount; i++) {
                     const el = document.getElementById(`prev-pod-${i}`);
-                    if (el) el.className = 'w-11 h-11 rounded-full bg-slate-900 border-2 border-slate-700 flex items-center justify-center text-xs font-bold text-slate-400 transition-all duration-150';
+                    if (el) el.className = basePodClass;
                 }
+            };
 
+            const randRange = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+            const pickRandomPod = (excludePod) => {
+                if (selectedPodCount === 1) return 1;
+                let next;
+                do {
+                    next = Math.floor(Math.random() * selectedPodCount) + 1;
+                } while (next === excludePod);
+                return next;
+            };
+
+            let prevPod = null;
+            let stepCount = 0;
+
+            const schedule = (fn, ms) => {
+                previewTimeout = setTimeout(() => {
+                    if (runId !== previewRunId) return;
+                    fn();
+                }, ms);
+            };
+
+            const runCycle = () => {
+                if (runId !== previewRunId) return;
+                clearPreviewPods();
+                stepCount++;
+
+                // 1) Color Match: สุ่มสลับตำแหน่งสีทั้งหมด (Fisher-Yates) และมีสีเป้าหมายอยู่ในตำแหน่งสุ่มทุกครั้ง
                 if (selectedDrill.type === 'colormatch') {
-                    const colors = ['bg-blue-500 border-blue-200 text-white shadow-lg shadow-blue-500/50',
-                                    'bg-emerald-500 border-emerald-200 text-slate-950 shadow-lg shadow-emerald-500/50',
-                                    'bg-red-500 border-red-200 text-white shadow-lg shadow-red-500/50',
-                                    'bg-yellow-400 border-yellow-100 text-slate-950 shadow-lg shadow-yellow-400/50',
-                                    'bg-purple-500 border-purple-200 text-white shadow-lg shadow-purple-500/50'];
-                    for (let i = 1; i <= selectedPodCount; i++) {
-                        const el = document.getElementById(`prev-pod-${i}`);
-                        const c = colors[(i + tick) % colors.length];
-                        if (el) el.className = `w-11 h-11 rounded-full border-2 flex items-center justify-center text-xs font-extrabold scale-105 transition-all duration-150 ${c}`;
-                    }
+                    const darkGap = randRange(240, 520);
+                    if (captionEl) captionEl.innerText = `รอสุ่มชุดสีใหม่... (เป้าหมาย: ${COLOR_INFO[targetColorKey].label})`;
+
+                    schedule(() => {
+                        const targetPos = pickRandomPod(prevPod);
+                        prevPod = targetPos;
+
+                        const otherKeys = Object.keys(previewColorMap).filter(k => k !== targetColorKey);
+                        for (let i = otherKeys.length - 1; i > 0; i--) {
+                            const j = Math.floor(Math.random() * (i + 1));
+                            [otherKeys[i], otherKeys[j]] = [otherKeys[j], otherKeys[i]];
+                        }
+
+                        let distractorIdx = 0;
+                        for (let i = 1; i <= selectedPodCount; i++) {
+                            const key = (i === targetPos) ? targetColorKey : otherKeys[distractorIdx++];
+                            const el = document.getElementById(`prev-pod-${i}`);
+                            if (el) {
+                                el.className = `w-11 h-11 rounded-full border-2 flex items-center justify-center text-xs font-extrabold scale-105 transition-all duration-150 ${previewColorMap[key]}`;
+                            }
+                        }
+
+                        const showMs = Math.min(selectedLevel.ms, randRange(480, 820));
+                        if (captionEl) captionEl.innerText = `สุ่มสีทั้ง ${selectedPodCount} ปุ่ม • กดเฉพาะ ${COLOR_INFO[targetColorKey].label} (Pod #${targetPos})`;
+
+                        schedule(() => {
+                            const hitEl = document.getElementById(`prev-pod-${targetPos}`);
+                            clearPreviewPods();
+                            if (hitEl) {
+                                hitEl.className = 'w-11 h-11 rounded-full bg-sky-400 border-2 border-sky-100 text-slate-950 flex items-center justify-center text-xs font-extrabold scale-95 shadow-lg shadow-sky-400/50 transition-all duration-100';
+                            }
+                            if (captionEl) captionEl.innerText = `กดถูกเป้าหมาย Pod #${targetPos} (${showMs} ms)`;
+                            schedule(runCycle, 180);
+                        }, showMs);
+                    }, darkGap);
                     return;
                 }
 
-                let target = 1;
-                if (selectedDrill.type === 'alternate') {
-                    target = (tick % 2 === 1) ? 1 : 2;
-                } else if (selectedDrill.type === 'basewing') {
-                    target = (tick % 2 === 1) ? 2 : (Math.random() < 0.5 ? 1 : 3);
-                } else {
-                    target = (tick % selectedPodCount) + 1;
+                // 2) Go / No-Go: สุ่มตำแหน่ง + สุ่มไฟเขียว (กด) หรือไฟแดง (ห้ามกด) แบบไม่ตายตัว
+                if (selectedDrill.type === 'gonogo') {
+                    const darkGap = randRange(260, 640);
+                    if (captionEl) captionEl.innerText = 'รอจังหวะสุ่มสัญญาณไฟ...';
+
+                    schedule(() => {
+                        const target = pickRandomPod(prevPod);
+                        prevPod = target;
+                        const isRed = Math.random() < 0.36;
+                        const el = document.getElementById(`prev-pod-${target}`);
+
+                        if (isRed) {
+                            if (el) el.className = `w-11 h-11 rounded-full border-2 flex items-center justify-center text-xs font-extrabold scale-110 transition-all duration-150 ${previewColorMap.red}`;
+                            if (captionEl) captionEl.innerText = `Pod #${target} ไฟแดง — ห้ามกด! (ปล่อยผ่าน)`;
+                            const holdMs = Math.min(1100, Math.max(600, Math.round(selectedLevel.ms * 0.7)));
+                            schedule(runCycle, holdMs);
+                        } else {
+                            if (el) el.className = `w-11 h-11 rounded-full border-2 flex items-center justify-center text-xs font-extrabold scale-110 transition-all duration-150 ${previewColorMap.green}`;
+                            const reactMs = Math.min(selectedLevel.ms, randRange(260, 560));
+                            if (captionEl) captionEl.innerText = `Pod #${target} ไฟเขียว — รีบกดให้ทัน!`;
+                            schedule(() => {
+                                if (el) el.className = 'w-11 h-11 rounded-full bg-sky-400 border-2 border-sky-100 text-slate-950 flex items-center justify-center text-xs font-extrabold scale-95 shadow-lg shadow-sky-400/50 transition-all duration-100';
+                                if (captionEl) captionEl.innerText = `กดทัน Pod #${target} (${reactMs} ms)`;
+                                schedule(runCycle, 160);
+                            }, reactMs);
+                        }
+                    }, darkGap);
+                    return;
                 }
 
-                const el = document.getElementById(`prev-pod-${target}`);
-                if (!el) return;
-                const isRed = (selectedDrill.type === 'gonogo' && tick % 3 === 0);
-                el.className = isRed
-                    ? 'w-11 h-11 rounded-full bg-red-500 border-2 border-red-200 text-white flex items-center justify-center text-xs font-extrabold scale-110 shadow-lg shadow-red-500/50 transition-all duration-150'
-                    : 'w-11 h-11 rounded-full bg-emerald-500 border-2 border-emerald-200 text-slate-950 flex items-center justify-center text-xs font-extrabold scale-110 shadow-lg shadow-emerald-500/50 transition-all duration-150';
+                // 3) Alternating Shuttle: สลับซ้าย-ขวา (1 ↔ 2) ต่อเนื่องเร็ว
+                if (selectedDrill.type === 'alternate') {
+                    const target = (stepCount % 2 === 1) ? 1 : 2;
+                    prevPod = target;
+                    const darkGap = randRange(80, 150);
+
+                    schedule(() => {
+                        const el = document.getElementById(`prev-pod-${target}`);
+                        if (el) el.className = `w-11 h-11 rounded-full border-2 flex items-center justify-center text-xs font-extrabold scale-110 transition-all duration-150 ${previewColorMap.green}`;
+                        if (captionEl) captionEl.innerText = `สลับต่อเนื่อง Pod 1 ↔ Pod 2 • เป้าหมาย Pod #${target}`;
+
+                        const reactMs = Math.min(selectedLevel.ms, randRange(240, 420));
+                        schedule(() => {
+                            if (el) el.className = 'w-11 h-11 rounded-full bg-sky-400 border-2 border-sky-100 text-slate-950 flex items-center justify-center text-xs font-extrabold scale-95 shadow-lg shadow-sky-400/50 transition-all duration-100';
+                            schedule(runCycle, 130);
+                        }, reactMs);
+                    }, darkGap);
+                    return;
+                }
+
+                // 4) Base & Wing: กลับฐานกลาง (Pod 2) สลับกับสุ่มปีกซ้าย (Pod 1) หรือปีกขวา (Pod 3)
+                if (selectedDrill.type === 'basewing') {
+                    const isBase = (stepCount % 2 === 1);
+                    const target = isBase ? 2 : (Math.random() < 0.5 ? 1 : 3);
+                    prevPod = target;
+                    const darkGap = randRange(120, 220);
+
+                    schedule(() => {
+                        const el = document.getElementById(`prev-pod-${target}`);
+                        if (el) el.className = `w-11 h-11 rounded-full border-2 flex items-center justify-center text-xs font-extrabold scale-110 transition-all duration-150 ${previewColorMap.green}`;
+                        if (captionEl) captionEl.innerText = isBase
+                            ? 'กลับฐานกลาง (Pod #2)'
+                            : `สุ่มออกปีก${target === 1 ? 'ซ้าย (Pod #1)' : 'ขวา (Pod #3)'}`;
+
+                        const reactMs = Math.min(selectedLevel.ms, randRange(260, 480));
+                        schedule(() => {
+                            if (el) el.className = 'w-11 h-11 rounded-full bg-sky-400 border-2 border-sky-100 text-slate-950 flex items-center justify-center text-xs font-extrabold scale-95 shadow-lg shadow-sky-400/50 transition-all duration-100';
+                            schedule(runCycle, 140);
+                        }, reactMs);
+                    }, darkGap);
+                    return;
+                }
+
+                // 5) Blitz: สุ่มตำแหน่งความเร็วสูงต่อเนื่อง (ช่วงพักสั้นมาก)
+                if (selectedDrill.type === 'blitz') {
+                    const darkGap = randRange(55, 115);
+
+                    schedule(() => {
+                        const target = pickRandomPod(prevPod);
+                        prevPod = target;
+                        const el = document.getElementById(`prev-pod-${target}`);
+                        if (el) el.className = `w-11 h-11 rounded-full border-2 flex items-center justify-center text-xs font-extrabold scale-110 transition-all duration-100 ${previewColorMap.green}`;
+                        if (captionEl) captionEl.innerText = `สปีดต่อเนื่อง • สุ่มติด Pod #${target}`;
+
+                        const reactMs = Math.min(selectedLevel.ms, randRange(180, 340));
+                        schedule(() => {
+                            if (el) el.className = 'w-11 h-11 rounded-full bg-sky-400 border-2 border-sky-100 text-slate-950 flex items-center justify-center text-xs font-extrabold scale-95 shadow-lg shadow-sky-400/50 transition-all duration-100';
+                            schedule(runCycle, 95);
+                        }, reactMs);
+                    }, darkGap);
+                    return;
+                }
+
+                // 6) Choice / Simple RT: เว้นระยะสุ่ม -> สุ่มปุ่ม -> จำลองทั้งกดทันและบางครั้งกดไม่ทัน (Timeout)
+                const darkGap = randRange(280, 720);
+                if (captionEl) captionEl.innerText = 'รอสัญญาณไฟสุ่ม...';
+
+                schedule(() => {
+                    const target = pickRandomPod(prevPod);
+                    prevPod = target;
+                    const el = document.getElementById(`prev-pod-${target}`);
+                    if (el) el.className = `w-11 h-11 rounded-full border-2 flex items-center justify-center text-xs font-extrabold scale-110 transition-all duration-150 ${previewColorMap.green}`;
+
+                    const simulateTimeout = Math.random() < 0.18;
+                    const maxShow = Math.min(selectedLevel.ms, 950);
+                    const waitMs = simulateTimeout ? maxShow : Math.min(selectedLevel.ms, randRange(250, 560));
+                    if (captionEl) captionEl.innerText = `สุ่มติด Pod #${target} • ต้องกดภายใน ${selectedLevel.seconds.toFixed(1)}s`;
+
+                    schedule(() => {
+                        if (simulateTimeout) {
+                            if (el) el.className = 'w-11 h-11 rounded-full bg-amber-400 border-2 border-amber-100 text-slate-950 flex items-center justify-center text-xs font-extrabold scale-95 shadow-lg shadow-amber-500/50 transition-all duration-150';
+                            if (captionEl) captionEl.innerText = `⏱ ตัวอย่าง: กดไม่ทัน Pod #${target} (> ${selectedLevel.seconds.toFixed(1)}s)`;
+                            schedule(runCycle, 340);
+                        } else {
+                            if (el) el.className = 'w-11 h-11 rounded-full bg-sky-400 border-2 border-sky-100 text-slate-950 flex items-center justify-center text-xs font-extrabold scale-95 shadow-lg shadow-sky-400/50 transition-all duration-100';
+                            if (captionEl) captionEl.innerText = `กดทัน Pod #${target} (${waitMs} ms)`;
+                            schedule(runCycle, 170);
+                        }
+                    }, waitMs);
+                }, darkGap);
             };
 
-            runStep();
-            previewInterval = setInterval(runStep, 750);
+            runCycle();
         }
 
         function adjustRounds(delta) {
@@ -856,6 +1204,9 @@
                 btn.classList.toggle('opacity-65', !isSelected);
                 btn.classList.toggle('scale-105', isSelected);
             });
+            if (selectedDrill && selectedDrill.type === 'colormatch') {
+                startMiniPreview();
+            }
         }
 
         async function loadAthletesList() {
@@ -867,63 +1218,290 @@
             } catch (e) {}
         }
 
+        function initDateFilterOptions(sessions) {
+            const daySelect = document.getElementById('filter-day');
+            if (daySelect && daySelect.options.length <= 1) {
+                for (let d = 1; d <= 31; d++) {
+                    const val = String(d).padStart(2, '0');
+                    const opt = document.createElement('option');
+                    opt.value = val;
+                    opt.textContent = `วันที่ ${val}`;
+                    daySelect.appendChild(opt);
+                }
+            }
+
+            const yearSelect = document.getElementById('filter-year');
+            if (yearSelect) {
+                const prevYear = yearSelect.value;
+                const yearsSet = new Set([String(new Date().getFullYear())]);
+                sessions.forEach(s => {
+                    const y = (s.created_at || '').slice(0, 4);
+                    if (/^\d{4}$/.test(y)) yearsSet.add(y);
+                });
+                const sortedYears = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
+                yearSelect.innerHTML = '<option value="">ทุกปี</option>' + sortedYears
+                    .map(y => `<option value="${y}">${y}</option>`).join('');
+                if (prevYear && yearsSet.has(prevYear)) {
+                    yearSelect.value = prevYear;
+                }
+            }
+        }
+
         async function loadDashboard() {
             const res = await fetch('/api/dashboard');
             const data = await res.json();
-            allSessionsCache = data.sessions;
+            allSessionsCache = data.sessions || [];
+            dashboardSummaryCache = data.summary || {};
 
-            document.getElementById('stat-players').innerText = data.summary.total_players || 0;
-            document.getElementById('stat-total').innerText = data.summary.total || 0;
-            document.getElementById('stat-avg').innerText = data.summary.overall_avg ? data.summary.overall_avg.toFixed(1) + ' ms' : '-';
-            document.getElementById('stat-best').innerText = data.summary.overall_best ? data.summary.overall_best.toFixed(1) + ' ms' : '-';
-
-            renderSessionsTable(allSessionsCache);
+            initDateFilterOptions(allSessionsCache);
+            updatePageSizeButtons();
+            applyAnalyticsFilters(false);
         }
 
-        function renderSessionsTable(sessions) {
-            const tbody = document.getElementById('db-table-body');
-            if (sessions.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="p-8 text-center text-slate-500">ยังไม่มีประวัติการทดสอบในระบบ</td></tr>';
+        function setAnalyticsPageSize(size) {
+            analyticsPageSize = size;
+            analyticsCurrentPage = 1;
+            updatePageSizeButtons();
+            renderAnalyticsPage();
+        }
+
+        function updatePageSizeButtons() {
+            document.querySelectorAll('.page-size-btn').forEach(btn => {
+                const isActive = parseInt(btn.getAttribute('data-size'), 10) === analyticsPageSize;
+                btn.className = isActive
+                    ? 'page-size-btn px-3 py-1 rounded-lg text-xs font-bold transition bg-emerald-500 text-slate-950 shadow'
+                    : 'page-size-btn px-3 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
+            });
+        }
+
+        function filterToday() {
+            const now = new Date();
+            const y = String(now.getFullYear());
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            initDateFilterOptions(allSessionsCache);
+            document.getElementById('filter-year').value = y;
+            document.getElementById('filter-month').value = m;
+            document.getElementById('filter-day').value = d;
+            applyAnalyticsFilters(true);
+        }
+
+        function resetAnalyticsFilters() {
+            document.getElementById('search-player').value = '';
+            document.getElementById('filter-day').value = '';
+            document.getElementById('filter-month').value = '';
+            document.getElementById('filter-year').value = '';
+            applyAnalyticsFilters(true);
+        }
+
+        function applyAnalyticsFilters(resetPage = true) {
+            const keyword = (document.getElementById('search-player')?.value || '').trim().toLowerCase();
+            const filterDay = document.getElementById('filter-day')?.value || '';
+            const filterMonth = document.getElementById('filter-month')?.value || '';
+            const filterYear = document.getElementById('filter-year')?.value || '';
+
+            const isFiltered = Boolean(keyword || filterDay || filterMonth || filterYear);
+
+            filteredSessionsCache = allSessionsCache.filter(s => {
+                const createdStr = s.created_at || '';
+                const datePart = createdStr.slice(0, 10); // YYYY-MM-DD
+                const [y, m, d] = datePart.split('-');
+
+                if (filterYear && y !== filterYear) return false;
+                if (filterMonth && m !== filterMonth) return false;
+                if (filterDay && d !== filterDay) return false;
+
+                if (keyword) {
+                    const nameMatch = (s.athlete_name || '').toLowerCase().includes(keyword);
+                    const modeMatch = (s.mode || '').toLowerCase().includes(keyword);
+                    const dateMatch = createdStr.toLowerCase().includes(keyword);
+                    const idMatch = (`#${s.id}`).includes(keyword) || String(s.id) === keyword;
+                    if (!nameMatch && !modeMatch && !dateMatch && !idMatch) return false;
+                }
+                return true;
+            });
+
+            // อัปเดตการ์ด KPI ตามตัวกรอง (หรือค่าทั้งหมดเมื่อไม่ได้กรอง)
+            const badge = document.getElementById('analytics-filter-badge');
+            if (badge) badge.classList.toggle('hidden', !isFiltered);
+
+            if (!isFiltered && dashboardSummaryCache) {
+                document.getElementById('stat-players').innerText = dashboardSummaryCache.total_players || 0;
+                document.getElementById('stat-total').innerText = dashboardSummaryCache.total || 0;
+                document.getElementById('stat-avg').innerText = dashboardSummaryCache.overall_avg ? dashboardSummaryCache.overall_avg.toFixed(1) + ' ms' : '-';
+                document.getElementById('stat-best').innerText = dashboardSummaryCache.overall_best ? dashboardSummaryCache.overall_best.toFixed(1) + ' ms' : '-';
+            } else {
+                const uniquePlayers = new Set(filteredSessionsCache.map(s => (s.athlete_name || '').trim()).filter(Boolean));
+                const validAvgs = filteredSessionsCache.map(s => Number(s.avg_time_ms)).filter(v => v > 0);
+                const validBests = filteredSessionsCache.map(s => Number(s.best_time_ms)).filter(v => v > 0);
+                const avgVal = validAvgs.length ? (validAvgs.reduce((a, b) => a + b, 0) / validAvgs.length) : null;
+                const bestVal = validBests.length ? Math.min(...validBests) : null;
+
+                document.getElementById('stat-players').innerText = uniquePlayers.size;
+                document.getElementById('stat-total').innerText = filteredSessionsCache.length;
+                document.getElementById('stat-avg').innerText = avgVal !== null ? avgVal.toFixed(1) + ' ms' : '-';
+                document.getElementById('stat-best').innerText = bestVal !== null ? bestVal.toFixed(1) + ' ms' : '-';
+            }
+
+            const summaryEl = document.getElementById('analytics-filter-summary');
+            if (summaryEl) {
+                summaryEl.innerHTML = isFiltered
+                    ? `กรองแล้วพบ <b class="text-emerald-400">${filteredSessionsCache.length}</b> จากทั้งหมด <b class="text-white">${allSessionsCache.length}</b> เซสชัน`
+                    : `พบทั้งหมด <b class="text-white">${allSessionsCache.length}</b> เซสชัน`;
+            }
+
+            if (resetPage) analyticsCurrentPage = 1;
+            renderAnalyticsPage();
+        }
+
+        function goToAnalyticsPage(page) {
+            const totalPages = Math.max(1, Math.ceil(filteredSessionsCache.length / analyticsPageSize));
+            analyticsCurrentPage = Math.min(totalPages, Math.max(1, page));
+            renderAnalyticsPage();
+        }
+
+        function renderAnalyticsPage() {
+            const totalItems = filteredSessionsCache.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / analyticsPageSize));
+            if (analyticsCurrentPage > totalPages) analyticsCurrentPage = totalPages;
+
+            const startIdx = (analyticsCurrentPage - 1) * analyticsPageSize;
+            const pageItems = filteredSessionsCache.slice(startIdx, startIdx + analyticsPageSize);
+
+            renderSessionsTable(pageItems, allSessionsCache.length > 0 && totalItems === 0);
+
+            const infoEl = document.getElementById('analytics-pagination-info');
+            if (infoEl) {
+                if (totalItems === 0) {
+                    infoEl.innerText = 'แสดง 0 จาก 0 เซสชัน';
+                } else {
+                    const showStart = startIdx + 1;
+                    const showEnd = Math.min(startIdx + analyticsPageSize, totalItems);
+                    infoEl.innerText = `แสดง ${showStart}–${showEnd} จาก ${totalItems} เซสชัน (หน้า ${analyticsCurrentPage} / ${totalPages})`;
+                }
+            }
+
+            const ctrlEl = document.getElementById('analytics-pagination-controls');
+            if (!ctrlEl) return;
+
+            if (totalItems === 0) {
+                ctrlEl.innerHTML = '';
                 return;
             }
-            tbody.innerHTML = sessions.map(s => `
-                <tr class="hover:bg-slate-800/40 transition">
-                    <td class="py-3.5 px-4 font-mono text-xs text-slate-400">#${s.id}</td>
-                    <td class="py-3.5 px-4 font-semibold text-white">${s.athlete_name || 'ไม่ระบุ'} <span class="text-xs font-normal text-slate-400">(${s.sport_type || 'ทั่วไป'})</span></td>
-                    <td class="py-3.5 px-4 text-slate-300">${s.mode}</td>
-                    <td class="py-3.5 px-4"><span class="text-emerald-400 font-bold">${s.total_hits || 0}</span> <span class="text-slate-600">/</span> <span class="text-rose-400 font-semibold">${s.errors || 0}</span></td>
-                    <td class="py-3.5 px-4 font-bold text-emerald-400">${s.avg_time_ms} ms</td>
-                    <td class="py-3.5 px-4 font-bold text-amber-400">${s.best_time_ms} ms</td>
-                    <td class="py-3.5 px-4 text-slate-400 text-xs">${s.created_at}</td>
-                    <td class="py-3.5 px-4 text-right">
-                        <button onclick="viewSessionLogs(${s.id})" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition">
-                            ดู Logs
+
+            const buttons = [];
+            buttons.push(`
+                <button type="button" onclick="goToAnalyticsPage(${analyticsCurrentPage - 1})" ${analyticsCurrentPage <= 1 ? 'disabled' : ''}
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                            analyticsCurrentPage <= 1
+                                ? 'bg-slate-900/50 border-slate-800 text-slate-600 cursor-not-allowed'
+                                : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+                        }">
+                    ‹ ก่อนหน้า
+                </button>
+            `);
+
+            // สร้างเลขหน้าแบบกระชับ
+            const pages = [];
+            for (let p = 1; p <= totalPages; p++) {
+                if (p === 1 || p === totalPages || Math.abs(p - analyticsCurrentPage) <= 1) {
+                    pages.push(p);
+                } else if (pages[pages.length - 1] !== '...') {
+                    pages.push('...');
+                }
+            }
+
+            pages.forEach(p => {
+                if (p === '...') {
+                    buttons.push('<span class="px-1.5 text-xs text-slate-500">...</span>');
+                } else {
+                    const active = p === analyticsCurrentPage;
+                    buttons.push(`
+                        <button type="button" onclick="goToAnalyticsPage(${p})"
+                                class="min-w-[32px] px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${
+                                    active
+                                        ? 'bg-emerald-500 border-emerald-400 text-slate-950 shadow'
+                                        : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300'
+                                }">
+                            ${p}
                         </button>
-                    </td>
-                </tr>
-            `).join('');
+                    `);
+                }
+            });
+
+            buttons.push(`
+                <button type="button" onclick="goToAnalyticsPage(${analyticsCurrentPage + 1})" ${analyticsCurrentPage >= totalPages ? 'disabled' : ''}
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                            analyticsCurrentPage >= totalPages
+                                ? 'bg-slate-900/50 border-slate-800 text-slate-600 cursor-not-allowed'
+                                : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+                        }">
+                    ถัดไป ›
+                </button>
+            `);
+
+            ctrlEl.innerHTML = buttons.join('');
         }
 
-        function filterTable() {
-            const keyword = document.getElementById('search-player').value.toLowerCase();
-            const filtered = allSessionsCache.filter(s =>
-                (s.athlete_name || '').toLowerCase().includes(keyword) ||
-                (s.mode || '').toLowerCase().includes(keyword)
-            );
-            renderSessionsTable(filtered);
+        function renderSessionsTable(sessions, isFilteredEmpty = false) {
+            const tbody = document.getElementById('db-table-body');
+            if (sessions.length === 0) {
+                const msg = isFilteredEmpty
+                    ? 'ไม่พบเซสชันที่ตรงกับเงื่อนไขการค้นหา ลองปรับวันที่หรือกด "ล้างค่า"'
+                    : 'ยังไม่มีประวัติการทดสอบในระบบ';
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-500">${msg}</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = sessions.map(s => {
+                const timeouts = s.timeout_count || 0;
+                const wrongs = (s.wrong_count !== undefined && s.wrong_count !== null)
+                    ? s.wrong_count
+                    : Math.max(0, (s.errors || 0) - timeouts);
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-3.5 px-4 font-mono text-xs text-slate-400 whitespace-nowrap">#${s.id}</td>
+                        <td class="py-3.5 px-4 font-semibold text-white whitespace-nowrap">${s.athlete_name || 'ไม่ระบุ'}</td>
+                        <td class="py-3.5 px-4 text-slate-300">${s.mode}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <span class="text-emerald-400 font-bold" title="กดสำเร็จ">${s.total_hits || 0}</span>
+                            <span class="text-slate-600"> / </span>
+                            <span class="text-amber-400 font-semibold" title="กดไม่ทัน">${timeouts}</span>
+                            <span class="text-slate-600"> / </span>
+                            <span class="text-rose-400 font-semibold" title="กดพลาด">${wrongs}</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-bold text-emerald-400 whitespace-nowrap">${s.avg_time_ms > 0 ? s.avg_time_ms + ' ms' : '-'}</td>
+                        <td class="py-3.5 px-4 font-bold text-amber-400 whitespace-nowrap">${s.best_time_ms > 0 ? s.best_time_ms + ' ms' : '-'}</td>
+                        <td class="py-3.5 px-4 text-slate-400 text-xs whitespace-nowrap">${s.created_at}</td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <button onclick="viewSessionLogs(${s.id})" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition whitespace-nowrap">
+                                ดู Logs
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         async function viewSessionLogs(sessionId) {
             const res = await fetch(`/api/sessions/${sessionId}/logs`);
             const logs = await res.json();
-            document.getElementById('modal-log-content').innerHTML = logs.map(l => `
-                <div class="flex justify-between items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
-                    <span class="text-slate-300">ครั้งที่ ${l.round_no} • <b class="text-white">Pod #${l.light_number}</b></span>
-                    <span class="${l.status === 'error' ? 'text-rose-400' : 'text-emerald-400'} font-bold">
-                        ${l.status === 'error' ? 'กดพลาด (Error)' : l.response_time_ms + ' ms'}
-                    </span>
-                </div>
-            `).join('');
+            document.getElementById('modal-log-content').innerHTML = logs.map(l => {
+                let badgeClass = 'text-emerald-400';
+                let badgeText = `${l.response_time_ms} ms`;
+                if (l.status === 'timeout') {
+                    badgeClass = 'text-amber-400';
+                    badgeText = `กดไม่ทัน (> ${(l.response_time_ms / 1000).toFixed(1)}s)`;
+                } else if (l.status === 'error') {
+                    badgeClass = 'text-rose-400';
+                    badgeText = `กดพลาด (${l.response_time_ms} ms)`;
+                }
+                return `
+                    <div class="flex justify-between items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-slate-300">ครั้งที่ ${l.round_no} • <b class="text-white">Pod #${l.light_number}</b></span>
+                        <span class="${badgeClass} font-bold">${badgeText}</span>
+                    </div>
+                `;
+            }).join('');
             document.getElementById('log-modal').classList.remove('hidden');
         }
 
@@ -951,13 +1529,14 @@
                 return;
             }
 
-            clearInterval(previewInterval);
+            stopMiniPreview();
             currentPlayerName = nameInput;
-            currentSportType = document.getElementById('input-sport-type').value.trim() || 'ทั่วไป';
             totalRounds = parseInt(document.getElementById('input-rounds').value) || 10;
 
             currentRound = 0;
             errorCount = 0;
+            timeoutCount = 0;
+            wrongCount = 0;
             stepParity = 0;
             sessionLogs = [];
             activeLight = null;
@@ -965,14 +1544,21 @@
             gameActive = false;
             isStarting = true;
             clearAllBlinkTimeouts();
+            clearTimeout(nextLightTimeout);
+            clearTimeout(lightTimeout);
+            clearTimeout(noGoTimeout);
+            stopLightWindowTimer();
 
             buildArenaPods(selectedPodCount);
             showView('game-play');
 
             document.getElementById('live-player').innerText = currentPlayerName;
             document.getElementById('live-drill-name').innerText = selectedDrill.name;
-            document.getElementById('live-pod-usage').innerText = selectedPodCount === 1 ? 'Active: Pod 1' : `Active: Pods 1–${selectedPodCount}`;
+            const podText = selectedPodCount === 1 ? 'Active: Pod 1' : `Active: Pods 1–${selectedPodCount}`;
+            document.getElementById('live-pod-usage').innerText = `${podText} • ${selectedLevel.code} ${selectedLevel.name} (${selectedLevel.seconds.toFixed(1)}s)`;
             document.getElementById('live-avg-ticker').innerText = '-';
+            document.getElementById('live-miss-ticker').innerText = '0';
+            document.getElementById('light-timer-max').innerText = `${selectedLevel.code} (${selectedLevel.seconds.toFixed(1)}s)`;
             document.getElementById('realtime-log-list').innerHTML = '';
 
             resetAllLights(true, true);
@@ -1067,10 +1653,90 @@
             }, 1000);
         }
 
+        function startLightWindowTimer(durationMs, isNoGo = false) {
+            const bar = document.getElementById('light-timer-bar');
+            const label = document.getElementById('light-timer-label');
+            if (!bar) return;
+            bar.style.transition = 'none';
+            bar.style.width = '100%';
+            bar.className = isNoGo
+                ? 'h-full bg-rose-500 rounded-full'
+                : 'h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full';
+            if (label) {
+                label.innerText = isNoGo ? 'ไฟแดง — ห้ามกด (รอไฟดับ)' : `เวลากดปุ่มคงเหลือ (${(durationMs / 1000).toFixed(1)}s)`;
+            }
+            void bar.offsetWidth; // force reflow
+            bar.style.transition = `width ${durationMs}ms linear`;
+            bar.style.width = '0%';
+        }
+
+        function stopLightWindowTimer() {
+            const bar = document.getElementById('light-timer-bar');
+            const label = document.getElementById('light-timer-label');
+            if (bar) {
+                bar.style.transition = 'none';
+                bar.style.width = '0%';
+            }
+            if (label) {
+                label.innerText = 'รอสัญญาณไฟถัดไป...';
+            }
+        }
+
+        function scheduleLightTimeout(targetPodNum, expectedToken) {
+            clearTimeout(lightTimeout);
+            startLightWindowTimer(selectedLevel.ms, false);
+            lightTimeout = setTimeout(() => {
+                handleLightTimeout(targetPodNum, expectedToken);
+            }, selectedLevel.ms);
+        }
+
+        function handleLightTimeout(targetPodNum, expectedToken) {
+            if (!gameActive || activeLight === null || roundToken !== expectedToken) return;
+
+            roundToken++; // ป้องกันการกดจาก ESP8266 ที่มาช้ากว่าเวลาตัดรอบ
+            activeLight = null;
+            stopLightWindowTimer();
+            resetAllLights(true, true);
+
+            // กระพริบสีส้มที่ปุ่มเป้าหมายเพื่อให้รู้ว่ากดไม่ทัน
+            const missedBtn = document.getElementById(`light-${targetPodNum}`);
+            if (missedBtn) missedBtn.classList.add('pod-timeout');
+
+            timeoutCount++;
+            errorCount++;
+            document.getElementById('live-miss-ticker').innerText = errorCount;
+
+            sessionLogs.push({
+                round_no: sessionLogs.length + 1,
+                light_number: targetPodNum,
+                response_time_ms: selectedLevel.ms,
+                status: 'timeout'
+            });
+
+            appendRealtimeLog(
+                `⏱ กดไม่ทัน • Pod #${targetPodNum} (> ${selectedLevel.seconds.toFixed(1)}s)`,
+                'text-amber-400 border-amber-500/30 bg-amber-500/5'
+            );
+
+            if (selectedDrill.type !== 'blitz') {
+                currentRound++;
+                document.getElementById('live-counter').innerText = `${currentRound} / ${totalRounds}`;
+                if (currentRound >= totalRounds) {
+                    nextLightTimeout = setTimeout(finishGame, 320);
+                    return;
+                }
+            }
+
+            const nextDelay = (selectedDrill.type === 'blitz') ? 140 : 340;
+            nextLightTimeout = setTimeout(triggerNextLight, nextDelay);
+        }
+
         function triggerNextLight() {
             if (!gameActive) return;
             resetAllLights(true, true);
             clearTimeout(noGoTimeout);
+            clearTimeout(lightTimeout);
+            stopLightWindowTimer();
 
             let delay = Math.floor(Math.random() * 700) + 380;
             if (selectedDrill.type === 'blitz') delay = 70;
@@ -1104,6 +1770,7 @@
                     }
                     lightOnTimestamp = performance.now();
                     syncHardwareLights(hwMap, roundToken, true);
+                    scheduleLightTimeout(targetPos, roundToken);
                     return;
                 }
 
@@ -1134,13 +1801,18 @@
                 syncHardwareLights(hwMap, roundToken, true);
 
                 if (activeColor === 'red') {
+                    const noGoHoldMs = Math.min(1500, Math.max(700, selectedLevel.ms));
+                    startLightWindowTimer(noGoHoldMs, true);
                     noGoTimeout = setTimeout(() => {
                         if (!gameActive || activeLight !== lightNum) return;
                         activeLight = null;
+                        stopLightWindowTimer();
                         resetAllLights(true, true);
                         appendRealtimeLog(`ปล่อยผ่านไฟสีแดง (Pod #${lightNum}) ถูกต้อง`, 'text-blue-400 border-blue-500/20');
                         triggerNextLight();
-                    }, 1350);
+                    }, noGoHoldMs);
+                } else {
+                    scheduleLightTimeout(lightNum, roundToken);
                 }
             }, delay);
         }
@@ -1154,12 +1826,16 @@
 
             // ตรวจสอบเกม Color Match
             if (selectedDrill.type === 'colormatch') {
+                clearTimeout(lightTimeout);
+                stopLightWindowTimer();
                 const isCorrect = (lightNum === activeLight);
                 activeLight = null;
                 resetAllLights(true, true);
 
                 if (!isCorrect) {
+                    wrongCount++;
                     errorCount++;
+                    document.getElementById('live-miss-ticker').innerText = errorCount;
                     sessionLogs.push({
                         round_no: sessionLogs.length + 1,
                         light_number: lightNum,
@@ -1167,7 +1843,7 @@
                         status: 'error'
                     });
                     appendRealtimeLog(`กดผิดสี • Pod #${lightNum} (${reactionTime} ms)`, 'text-rose-400 border-rose-500/20');
-                    setTimeout(triggerNextLight, 320);
+                    nextLightTimeout = setTimeout(triggerNextLight, 320);
                     return;
                 }
 
@@ -1181,11 +1857,15 @@
             if (activeLight !== lightNum) return;
 
             clearTimeout(noGoTimeout);
+            clearTimeout(lightTimeout);
+            stopLightWindowTimer();
             activeLight = null;
             resetAllLights(true, true);
 
             if (activeColor === 'red') {
+                wrongCount++;
                 errorCount++;
+                document.getElementById('live-miss-ticker').innerText = errorCount;
                 sessionLogs.push({
                     round_no: sessionLogs.length + 1,
                     light_number: lightNum,
@@ -1193,7 +1873,7 @@
                     status: 'error'
                 });
                 appendRealtimeLog(`กดพลาดไฟสีแดง • Pod #${lightNum} (${reactionTime} ms)`, 'text-rose-400 border-rose-500/20');
-                setTimeout(triggerNextLight, 350);
+                nextLightTimeout = setTimeout(triggerNextLight, 350);
                 return;
             }
 
@@ -1205,7 +1885,7 @@
         function recordValidHit(lightNum, reactionTime) {
             currentRound++;
             sessionLogs.push({
-                round_no: currentRound,
+                round_no: sessionLogs.length + 1,
                 light_number: lightNum,
                 response_time_ms: reactionTime,
                 status: 'valid'
@@ -1219,13 +1899,13 @@
             if (selectedDrill.type !== 'blitz') {
                 document.getElementById('live-counter').innerText = `${currentRound} / ${totalRounds}`;
             }
-            appendRealtimeLog(`#${currentRound} • Pod ${lightNum} → ${reactionTime} ms`, 'text-emerald-400 border-emerald-500/20');
+            appendRealtimeLog(`#${sessionLogs.length} • Pod ${lightNum} → ${reactionTime} ms`, 'text-emerald-400 border-emerald-500/20');
 
             if (selectedDrill.type !== 'blitz' && currentRound >= totalRounds) {
                 finishGame();
             } else {
                 const nextDelay = (selectedDrill.type === 'blitz' || selectedDrill.type === 'alternate') ? 50 : 200;
-                setTimeout(triggerNextLight, nextDelay);
+                nextLightTimeout = setTimeout(triggerNextLight, nextDelay);
             }
         }
 
@@ -1254,29 +1934,32 @@
             clearAllBlinkTimeouts();
             clearInterval(blitzTimer);
             clearTimeout(nextLightTimeout);
+            clearTimeout(lightTimeout);
             clearTimeout(noGoTimeout);
+            stopLightWindowTimer();
             resetAllLights(true, false);
             showView('studio');
-            startMiniPreview();
         }
 
         async function finishGame() {
             gameActive = false;
             clearInterval(blitzTimer);
             clearTimeout(nextLightTimeout);
+            clearTimeout(lightTimeout);
             clearTimeout(noGoTimeout);
+            stopLightWindowTimer();
             resetAllLights(true, false);
 
+            const levelTag = `${selectedLevel.code} ${selectedLevel.seconds.toFixed(1)}s`;
             const modeLabel = selectedDrill.type === 'colormatch'
-                ? `${selectedDrill.name} (${COLOR_INFO[targetColorKey].label})`
-                : `${selectedDrill.name} [${selectedPodCount}P]`;
+                ? `${selectedDrill.name} (${COLOR_INFO[targetColorKey].label}) [${levelTag}]`
+                : `${selectedDrill.name} [${selectedPodCount}P • ${levelTag}]`;
 
             await fetch('/api/save_game', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     player_name: currentPlayerName,
-                    sport_type: currentSportType,
                     mode: modeLabel,
                     total_lights: selectedPodCount,
                     errors: errorCount,
@@ -1285,15 +1968,16 @@
             });
 
             const validTimes = sessionLogs.filter(l => l.status === 'valid').map(l => l.response_time_ms);
-            const avg = validTimes.length ? (validTimes.reduce((a, b) => a + b, 0) / validTimes.length).toFixed(1) : 0;
-            const best = validTimes.length ? Math.min(...validTimes) : 0;
+            const avg = validTimes.length ? (validTimes.reduce((a, b) => a + b, 0) / validTimes.length).toFixed(1) : null;
+            const best = validTimes.length ? Math.min(...validTimes) : null;
 
             document.getElementById('res-title').innerText = modeLabel;
-            document.getElementById('res-subtitle').innerText = `นักกีฬา: ${currentPlayerName} (${currentSportType}) • อุปกรณ์ ${selectedPodCount} ปุ่ม`;
-            document.getElementById('res-avg').innerText = `${avg} ms`;
-            document.getElementById('res-best').innerText = `${best} ms`;
+            document.getElementById('res-subtitle').innerText = `นักกีฬา: ${currentPlayerName} • ระดับ ${selectedLevel.code} ${selectedLevel.name} (${selectedLevel.seconds.toFixed(1)}s) • อุปกรณ์ ${selectedPodCount} ปุ่ม`;
+            document.getElementById('res-avg').innerText = avg !== null ? `${avg} ms` : '-';
+            document.getElementById('res-best').innerText = best !== null ? `${best} ms` : '-';
             document.getElementById('res-hits').innerText = validTimes.length;
             document.getElementById('res-errors').innerText = errorCount;
+            document.getElementById('res-error-breakdown').innerText = `กดไม่ทัน ${timeoutCount} • กดผิด ${wrongCount}`;
 
             const fatigueBox = document.getElementById('res-fatigue-box');
             if (selectedDrill.type === 'blitz' && validTimes.length >= 4) {
@@ -1307,14 +1991,27 @@
                 fatigueBox.classList.add('hidden');
             }
 
-            document.getElementById('res-log-table').innerHTML = sessionLogs.map(l => `
-                <tr>
-                    <td class="py-2.5 px-4 text-slate-400">#${l.round_no}</td>
-                    <td class="py-2.5 px-4 font-semibold text-white">Pod ${l.light_number}</td>
-                    <td class="py-2.5 px-4 ${l.status === 'error' ? 'text-rose-400' : 'text-emerald-400'} font-medium">${l.status === 'error' ? 'กดพลาด' : 'สำเร็จ'}</td>
-                    <td class="py-2.5 px-4 text-right font-bold text-white">${l.response_time_ms} ms</td>
-                </tr>
-            `).join('');
+            document.getElementById('res-log-table').innerHTML = sessionLogs.map(l => {
+                let statusClass = 'text-emerald-400';
+                let statusText = 'สำเร็จ';
+                let timeText = `${l.response_time_ms} ms`;
+                if (l.status === 'timeout') {
+                    statusClass = 'text-amber-400';
+                    statusText = 'กดไม่ทัน';
+                    timeText = `เกินเวลา (${(l.response_time_ms / 1000).toFixed(1)}s)`;
+                } else if (l.status === 'error') {
+                    statusClass = 'text-rose-400';
+                    statusText = 'กดพลาด';
+                }
+                return `
+                    <tr>
+                        <td class="py-2.5 px-4 text-slate-400">#${l.round_no}</td>
+                        <td class="py-2.5 px-4 font-semibold text-white">Pod ${l.light_number}</td>
+                        <td class="py-2.5 px-4 ${statusClass} font-medium">${statusText}</td>
+                        <td class="py-2.5 px-4 text-right font-bold ${l.status === 'timeout' ? 'text-amber-300' : 'text-white'}">${timeText}</td>
+                    </tr>
+                `;
+            }).join('');
 
             showView('game-result');
         }
@@ -1322,6 +2019,7 @@
         // เริ่มต้นระบบ
         resetAllLights(true, false);
         loadAthletesList();
+        renderLevelSelector();
         selectPodCount(5);
     </script>
 </body>
