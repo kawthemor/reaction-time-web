@@ -125,7 +125,7 @@ def get_athletes():
     with sqlite3.connect(DB_NAME) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
-        cursor.execute("SELECT id, name, sport_type FROM athletes ORDER BY name ASC")
+        cursor.execute("SELECT id, name FROM athletes ORDER BY name ASC")
         return jsonify([dict(row) for row in cursor.fetchall()])
 
 @app.route('/api/dashboard', methods=['GET'])
@@ -134,8 +134,10 @@ def get_dashboard():
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
         cursor.execute('''
-            SELECT s.id, a.name as athlete_name, a.sport_type, s.mode,
-                   s.total_hits, s.errors, s.avg_time_ms, s.best_time_ms, s.created_at
+            SELECT s.id, a.name as athlete_name, s.mode,
+                   s.total_hits, s.errors, s.avg_time_ms, s.best_time_ms, s.created_at,
+                   (SELECT COUNT(*) FROM logs l WHERE l.session_id = s.id AND l.status = 'timeout') as timeout_count,
+                   (SELECT COUNT(*) FROM logs l WHERE l.session_id = s.id AND l.status = 'error') as wrong_count
             FROM sessions s
             LEFT JOIN athletes a ON s.athlete_id = a.id
             ORDER BY s.id DESC
@@ -143,13 +145,14 @@ def get_dashboard():
         sessions = [dict(row) for row in cursor.fetchall()]
 
         cursor.execute('''
-            SELECT COUNT(*) as total,
-                   AVG(avg_time_ms) as overall_avg,
+            SELECT AVG(avg_time_ms) as overall_avg,
                    MIN(best_time_ms) as overall_best
             FROM sessions
             WHERE avg_time_ms > 0
         ''')
         summary = dict(cursor.fetchone())
+        cursor.execute("SELECT COUNT(*) as total FROM sessions")
+        summary["total"] = cursor.fetchone()["total"]
         cursor.execute("SELECT COUNT(*) as total_players FROM athletes")
         summary["total_players"] = cursor.fetchone()["total_players"]
         return jsonify({"summary": summary, "sessions": sessions})
@@ -159,7 +162,7 @@ def get_session_logs(session_id):
     with sqlite3.connect(DB_NAME) as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM logs WHERE session_id = ? ORDER BY round_no ASC", (session_id,))
+        cursor.execute("SELECT * FROM logs WHERE session_id = ? ORDER BY round_no ASC, id ASC", (session_id,))
         return jsonify([dict(row) for row in cursor.fetchall()])
 
 @app.route('/api/save_game', methods=['POST'])

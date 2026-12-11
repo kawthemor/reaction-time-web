@@ -3,7 +3,7 @@
 #include <WiFiClient.h>
 
 // ==================== ตั้งค่าก่อนอัปโหลด ====================
-const int NODE_ID = 3;                         // เปลี่ยนเลขเป็น 1, 2, 3, 4, 5 สำหรับแต่ละบอร์ด
+const int NODE_ID = 1;                         // เปลี่ยนเลขเป็น 1, 2, 3, 4, 5 สำหรับแต่ละบอร์ด
 const char* WIFI_SSID = "HEREWIFI";            // ชื่อ Wi-Fi วงเดียวกับคอมพิวเตอร์
 const char* WIFI_PASS = "81882168324a";        // รหัสผ่าน Wi-Fi
 const char* SERVER_IP = "192.168.1.135";       // IPv4 ของคอมพิวเตอร์ที่รัน app.py
@@ -59,8 +59,8 @@ void applyDisplay() {
     setLedColor("red");
     digitalWrite(LED_BUILTIN, HIGH); // ดับไฟบนบอร์ด
   } else if (!inGame) {
-    // เชื่อมต่อสำเร็จและรอเริ่มเกม -> สีเขียวค้าง
-    setLedColor("green");
+    // เชื่อมต่อสำเร็จและรอเริ่มเกม -> สีน้ำเงินค้าง
+    setLedColor("blue");
     digitalWrite(LED_BUILTIN, LOW);  // ติดไฟบนบอร์ด
   } else {
     // อยู่ในช่วงนับถอยหลังหรือกำลังเล่นเกม -> แสดงสีตรงกับหน้าเว็บ
